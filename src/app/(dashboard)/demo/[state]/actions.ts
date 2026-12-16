@@ -1,5 +1,6 @@
 "use server";
 
+import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import * as z from "zod";
 import { DEMO_STATE_IDS } from "@/domain/demo-state";
@@ -18,5 +19,7 @@ export async function confirmDemoState(form: FormData): Promise<void> {
   if (!parsed.success) redirect(BOOKINGS_PATH);
   const creatorId = await requireCreator();
   await moveNextCall({ creatorId, state: parsed.data.state, now: new Date() });
+  // Drops the browser's cached dashboard pages, so Home shows the moved call's card without a reload.
+  refresh();
   redirect(BOOKINGS_PATH);
 }

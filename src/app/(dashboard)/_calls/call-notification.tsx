@@ -20,6 +20,9 @@ import { useNow } from "./use-now";
 /** Bookings shows the same call inline (C48, C50), so the floating card stays off that page. */
 const PAGES_WITHOUT_CARD = new Set(["/bookings"]);
 
+/** Availability keeps its Save button top-right, where the card sits, so there the card drops below the header. */
+const PAGES_WITH_HEADER_ACTIONS = new Set(["/bookings/availability"]);
+
 type CallNotificationProps = {
   /** The creator's booked calls that have not ended, so the card can follow the clock without a reload. */
   calls: UpcomingCall[];
@@ -48,14 +51,16 @@ export function CallNotification({ calls, memory: savedMemory, serverNow, timeZo
   return (
     <>
       {visible ? (
-        <NoticeCard
-          kind={notice.kind}
-          call={notice.call}
-          now={now}
-          onSnooze={() => remember((current) => snoozeNotice(current, notice.call.id, now))}
-          onDismiss={() => remember((current) => dismissNotice(current, notice.call.id, notice.kind))}
-          onJoin={() => setLobbyOpen(true)}
-        />
+        <div className={PAGES_WITH_HEADER_ACTIONS.has(pathname) ? "mt-[190px] lg:mt-28" : undefined}>
+          <NoticeCard
+            kind={notice.kind}
+            call={notice.call}
+            now={now}
+            onSnooze={() => remember((current) => snoozeNotice(current, notice.call.id, now))}
+            onDismiss={() => remember((current) => dismissNotice(current, notice.call.id, notice.kind))}
+            onJoin={() => setLobbyOpen(true)}
+          />
+        </div>
       ) : null}
       <LobbyDialog open={lobbyOpen} onClose={() => setLobbyOpen(false)} call={next} now={now} timeZone={timeZone} />
     </>

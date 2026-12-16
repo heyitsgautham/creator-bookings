@@ -70,3 +70,38 @@ test("the demo question fits a phone @phone", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Move the call" })).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
+
+test("after a demo link moves the call, Home shows the call card without a reload", async ({ page }) => {
+  await bookingsCreator(page);
+  for (const [state, title] of [
+    ["c48", /Your call with Kabir is coming up/],
+    ["c50", /Kabir is waiting — your call has started/],
+  ] as const) {
+    await page.goto(`/demo/${state}`);
+    await page.getByRole("button", { name: "Move the call" }).click();
+    await expect(page).toHaveURL(/\/bookings$/);
+    await page.getByRole("link", { name: "Home" }).click();
+    await expect(page).toHaveURL(/\/home$/);
+    await expect(page.getByRole("heading", { name: title })).toBeVisible();
+  }
+});
+
+for (const size of [
+  { width: 1440, height: 1024 },
+  { width: 390, height: 844 },
+]) {
+  test(`on Availability at ${size.width} px the call card leaves the Save button clickable`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await bookingsCreator(page);
+    await page.goto("/demo/c48");
+    await page.getByRole("button", { name: "Move the call" }).click();
+    await page.goto("/bookings/availability");
+    const card = page.getByRole("region", { name: /Your call with Kabir is coming up/ });
+    await expect(card).toBeVisible();
+    const save = page.getByRole("button", { name: /Save availability/ });
+    const [c, b] = [await card.boundingBox(), await save.boundingBox()];
+    if (!c || !b) throw new Error("card or Save button has no box");
+    const overlaps = c.x < b.x + b.width && b.x < c.x + c.width && c.y < b.y + b.height && b.y < c.y + c.height;
+    expect(overlaps, `card ${JSON.stringify(c)} save ${JSON.stringify(b)}`).toBe(false);
+  });
+}
