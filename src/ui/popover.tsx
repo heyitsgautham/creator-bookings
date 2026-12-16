@@ -2,10 +2,13 @@
 
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode, type ToggleEvent } from "react";
 import { cx } from "./cx";
+import { placePanel, type Placement } from "./popover-placement";
 
-export type Placement = "bottom-start" | "bottom-end" | "top-start" | "top-end";
+export type { Placement };
 
 const VIEWPORT_MARGIN = 16;
+/* The usual gap under a trigger, and the gap a flipped panel keeps whatever its drawn offset. */
+const DEFAULT_OFFSET = 6;
 
 /**
  * State for one popover and the button that toggles it. The button uses the native popovertarget, so the
@@ -28,20 +31,36 @@ export function usePopover() {
 
 export type PopoverState = ReturnType<typeof usePopover>;
 
+const px = (value: number | null) => (value === null ? "auto" : `${value}px`);
+
+/**
+ * Pins the panel to its trigger. Before the panel has rendered it has no size, so it goes on the asked-for side;
+ * once it has one, it flips to the other side or scrolls inside a capped height when the window is too short.
+ */
 function place(panel: HTMLElement, anchor: HTMLElement, placement: Placement, offset: number) {
-  const rect = anchor.getBoundingClientRect();
-  const viewportWidth = document.documentElement.clientWidth;
-  const viewportHeight = window.innerHeight;
-  const [side, align] = placement.split("-");
+  const viewport = { width: document.documentElement.clientWidth, height: window.innerHeight };
+  const position = placePanel({
+    anchor: anchor.getBoundingClientRect(),
+    // scrollHeight is the content's full height, even while a cap makes the panel itself shorter.
+    panel: { width: panel.offsetWidth, height: panel.scrollHeight },
+    viewport,
+    placement,
+    offset,
+    flippedOffset: Math.min(offset, DEFAULT_OFFSET),
+    margin: VIEWPORT_MARGIN,
+  });
   Object.assign(panel.style, {
     inset: "auto",
     margin: "0",
-    top: side === "bottom" ? `${rect.bottom + offset}px` : "auto",
-    bottom: side === "top" ? `${viewportHeight - rect.top + offset}px` : "auto",
-    left: align === "start" ? `${Math.max(VIEWPORT_MARGIN, rect.left)}px` : "auto",
-    right: align === "end" ? `${Math.max(VIEWPORT_MARGIN, viewportWidth - rect.right)}px` : "auto",
-    maxWidth: `${viewportWidth - 2 * VIEWPORT_MARGIN}px`,
+    top: px(position.top),
+    bottom: px(position.bottom),
+    left: px(position.left),
+    right: px(position.right),
+    maxWidth: `${viewport.width - 2 * VIEWPORT_MARGIN}px`,
+    maxHeight: position.maxHeight === null ? "" : `${position.maxHeight}px`,
+    overflowY: position.maxHeight === null ? "" : "auto",
   });
+  panel.dataset.motion = position.side === "top" ? "lift" : "drop";
 }
 
 type PopoverProps = {
@@ -56,11 +75,14 @@ type PopoverProps = {
   children: ReactNode;
 };
 
-/** A panel in the top layer, anchored to its trigger and kept there while the page scrolls or resizes. */
+/**
+ * A panel in the top layer, anchored to its trigger and kept there while the page scrolls or resizes. A resize
+ * observer places it again once it first has a size, before that frame paints, and whenever its content grows.
+ */
 export function Popover({
   state,
   placement = "bottom-start",
-  offset = 6,
+  offset = DEFAULT_OFFSET,
   role = "dialog",
   label,
   onOpened,
@@ -69,6 +91,18 @@ export function Popover({
 }: PopoverProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   const { open, setOpen, triggerRef } = state;
+
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (!panel) return;
+    const observer = new ResizeObserver(() => {
+      const anchor = triggerRef.current;
+      if (anchor && panel.matches(":popover-open")) place(panel, anchor, placement, offset);
+    });
+    observer.observe(panel);
+    if (panel.firstElementChild) observer.observe(panel.firstElementChild);
+    return () => observer.disconnect();
+  }, [placement, offset, triggerRef]);
 
   useEffect(() => {
     const panel = panelRef.current;

@@ -24,3 +24,8 @@ export const WEBSITE_FONT_LABELS: Record<WebsiteFont, string> = {
 export function websiteUrl(username: string): string {
   return `creators.app/${username}`;
 }
+
+/** Where fans book calls, a separate short domain the Figma draws on the booking-link pill and card. */
+export function bookingPageUrl(username: string): string {
+  return `creator.link/${username}`;
+}

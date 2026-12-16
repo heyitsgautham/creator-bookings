@@ -63,7 +63,7 @@ export function RangeEditor({ mode, dayName, others, start, end, problem, onStar
           offset={LIST_OFFSET}
           footer="Times already in your hours are greyed out."
         />
-        <span aria-hidden className="text-13 text-ink-muted">
+        <span aria-hidden className="inline-block w-2 text-13 text-ink-muted">
           –
         </span>
         <Select

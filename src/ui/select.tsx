@@ -16,12 +16,13 @@ export type SelectOption<Value extends string | number> = {
 };
 
 /*
- * "outline" is the C25 time field, which turns ink while open. "soft" is the C5 booking-rule select.
- * "pill" is the C5 time zone picker, which also takes a leading icon.
+ * "outline" is the C25 time field, which turns ink while open. Its stroke counts toward its size, as in C25, so
+ * the 1 px stroke adds a pixel each side and the open field's 1.5 px stroke half a pixel more.
+ * "soft" is the C5 booking-rule select. "pill" is the C5 time zone picker, which also takes a leading icon.
  */
 const TRIGGER = {
   outline:
-    "gap-1.5 rounded-lg px-2.5 text-ink bg-white py-2 shadow-[inset_0_0_0_1px_var(--color-line-warm)] hover:shadow-[inset_0_0_0_1px_var(--color-line-strong)] aria-expanded:shadow-[inset_0_0_0_1.5px_var(--color-ink)] aria-expanded:hover:shadow-[inset_0_0_0_1.5px_var(--color-ink)]",
+    "gap-1.5 rounded-lg px-[11px] text-ink bg-white py-2 aria-expanded:px-[11.5px] aria-expanded:py-[8.5px] shadow-[inset_0_0_0_1px_var(--color-line-warm)] hover:shadow-[inset_0_0_0_1px_var(--color-line-strong)] aria-expanded:shadow-[inset_0_0_0_1.5px_var(--color-ink)] aria-expanded:hover:shadow-[inset_0_0_0_1.5px_var(--color-ink)]",
   soft: "gap-1.5 rounded-lg px-2.5 text-ink bg-surface-cool py-[7px] hover:bg-surface-mist aria-expanded:bg-surface-mist",
   pill: "gap-2 rounded-button border border-line px-3.5 py-2.5 text-ink-soft bg-white hover:border-line-strong aria-expanded:border-line-strong",
 } as const;
@@ -87,12 +88,14 @@ export function Select<Value extends string | number>({
         onKeyDown={openWithKeys}
         className={cx(
           "inline-flex items-center text-13 font-medium transition-[background-color,box-shadow] duration-150",
+          // Figma rounds a hugging box up to a whole pixel; calc-size() does the same where browsers know it.
+          "[width:calc-size(fit-content,round(up,size,1px))]",
           TRIGGER[variant],
         )}
       >
         {leadingIcon}
         {selected?.label ?? "Choose"}
-        <CaretDown size={CARET_SIZE[variant]} aria-hidden className="shrink-0" />
+        <CaretDown size={CARET_SIZE[variant]} aria-hidden className="shrink-0 text-ink-faint" />
       </button>
       <Popover
         state={popover}
@@ -154,8 +157,8 @@ export function Select<Value extends string | number>({
           </div>
           {footer ? (
             <>
-              <div className="my-px h-px shrink-0 bg-line-warm" />
-              <div className="text-11 text-ink-faint">{footer}</div>
+              <div className="h-px shrink-0 bg-line-warm" />
+              <div className="text-11 leading-[14px] text-ink-faint">{footer}</div>
             </>
           ) : null}
         </div>

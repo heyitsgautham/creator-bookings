@@ -180,7 +180,12 @@ function TestRequestCard({ saved, dirty }: { saved: PriceTable; dirty: boolean }
 
   const send = () =>
     startTransition(async () => {
-      const result = await sendTestRequestAction({ kind, minutes });
+      // No Retry here: a request that reached the server before the connection dropped would be sent twice.
+      const result = await sendTestRequestAction({ kind, minutes }).catch(() => null);
+      if (result === null) {
+        toast.show({ tone: "error", message: "Couldn’t send the test request. Check your connection and try again." });
+        return;
+      }
       if (!result.ok) {
         toast.show({ tone: "neutral", message: result.message });
         return;

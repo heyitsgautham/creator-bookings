@@ -13,11 +13,14 @@ import { Button } from "@/ui/button";
 import { Select } from "@/ui/select";
 import { UnavailableDaysModal } from "./unavailable-days-modal";
 
-/** The right column's card frame from C5: a 14 px card with 20 px padding. */
+/**
+ * The right column's card frame from C5: a 14 px card with 20 px padding. Text here uses whole-pixel line
+ * heights, as Figma rounds them (19.5 px draws as 20), so stacked lines land where the frames put them.
+ */
 export function SideCard({ title, gapClass, children }: { title: string; gapClass: string; children: ReactNode }) {
   return (
     <section aria-label={title} className={`flex flex-col rounded-card border border-line bg-white p-5 ${gapClass}`}>
-      <h2 className="text-15 font-semibold text-ink">{title}</h2>
+      <h2 className="text-15 leading-5 font-semibold text-ink">{title}</h2>
       {children}
     </section>
   );
@@ -50,11 +53,11 @@ export function UnavailableDaysCard({
               <li key={span.from} className="flex h-[55px] items-center gap-3 rounded-button bg-surface-cool px-3">
                 <div className="flex w-11 shrink-0 flex-col items-center">
                   <span className="text-10 font-semibold text-ink-faint">{badge.month}</span>
-                  <span className="text-15 font-semibold whitespace-nowrap text-ink">{badge.days}</span>
+                  <span className="text-15 leading-5 font-semibold whitespace-nowrap text-ink">{badge.days}</span>
                 </div>
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="truncate text-13 font-semibold text-ink">{span.note || "Unavailable"}</span>
-                  <span className="text-12 text-ink-muted">Unavailable all day</span>
+                  <span className="truncate text-13 leading-[17px] font-semibold text-ink">{span.note || "Unavailable"}</span>
+                  <span className="text-12 leading-4 text-ink-muted">Unavailable all day</span>
                 </div>
                 <button
                   type="button"
@@ -93,7 +96,7 @@ export function BookingRulesCard({ rules, dispatch }: { rules: BookingRules; dis
       <p className="text-12 leading-4 text-ink-muted">Recommended settings — most creators keep these.</p>
       {BOOKING_RULES.map((rule) => (
         <div key={rule} className="flex min-h-[31px] items-center justify-between gap-2.5">
-          <span className="text-13 font-medium text-ink-soft">{RULE_LABELS[rule]}</span>
+          <span className="text-13 leading-[17px] font-medium text-ink-soft">{RULE_LABELS[rule]}</span>
           <Select
             label={RULE_LABELS[rule]}
             variant="soft"
@@ -108,7 +111,7 @@ export function BookingRulesCard({ rules, dispatch }: { rules: BookingRules; dis
       <button
         type="button"
         onClick={() => dispatch({ type: "reset-rules" })}
-        className="self-start rounded-md text-12 font-semibold text-ink-soft underline-offset-4 transition-colors duration-150 hover:text-ink hover:underline"
+        className="-my-1.5 self-start rounded-md py-1.5 text-12 leading-4 font-semibold text-ink-soft underline-offset-4 transition-colors duration-150 hover:text-ink hover:underline"
       >
         Reset to recommended
       </button>
@@ -123,7 +126,7 @@ export function BarterCard() {
       <p className="text-12 leading-4 text-ink-muted">
         Whether brands can offer you a product-exchange deal instead of a paid one — based on your Instagram follower count.
       </p>
-      <p className="flex items-start gap-2 text-13 font-semibold text-ink">
+      <p className="flex items-start gap-2 text-13 leading-[17px] font-semibold text-ink">
         <span aria-hidden className="mt-[4.5px] size-2 shrink-0 rounded-full bg-ink" />
         Available to you — under 10,000 Instagram followers
       </p>

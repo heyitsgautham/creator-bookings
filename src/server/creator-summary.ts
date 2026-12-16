@@ -4,7 +4,7 @@ import { cache } from "react";
 import { DEFAULT_TIME_ZONE } from "@/domain/availability";
 import { parseIndianPhone, type IndianPhone } from "@/domain/contact";
 import type { CreatorId } from "@/domain/ids";
-import { websiteUrl } from "@/domain/website";
+import { bookingPageUrl, websiteUrl } from "@/domain/website";
 import { contactLabel } from "./auth/phone-identity";
 import { db } from "./db/client";
 import { availability, profile, user } from "./db/schema";
@@ -15,6 +15,8 @@ export type CreatorSummary = {
   /** Email, or the phone number for a creator who signed up by phone. */
   contact: string;
   websiteUrl: string;
+  /** creator.link/<username>, where fans book calls. */
+  bookingPageUrl: string;
   avatarUrl: string;
   timeZone: string;
 };
@@ -44,6 +46,7 @@ export const getCreatorSummary = cache(async (creatorId: CreatorId): Promise<Cre
     fullName: `${row.firstName} ${row.lastName}`.trim(),
     contact: contactLabel({ email: row.email, phone }),
     websiteUrl: websiteUrl(row.username),
+    bookingPageUrl: bookingPageUrl(row.username),
     avatarUrl: avatarPath(creatorId, row.avatarVersion),
     timeZone: row.timeZone ?? DEFAULT_TIME_ZONE,
   };

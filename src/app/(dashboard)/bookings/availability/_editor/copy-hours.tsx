@@ -9,6 +9,7 @@ import { Button } from "@/ui/button";
 import { Checkbox } from "@/ui/checkbox";
 import { cx } from "@/ui/cx";
 import { Popover, usePopover } from "@/ui/popover";
+import { WHOLE_PIXEL_WIDTH } from "./whole-pixel";
 
 /* C26 hangs the popover 40 px under the Copy link, right edges aligned. */
 const POPOVER_OFFSET = 40;
@@ -73,8 +74,9 @@ export function CopyHours({
         onOpened={(panel) => panel.querySelector<HTMLElement>("input:not(:disabled)")?.focus()}
       >
         <div className="flex w-[280px] flex-col gap-2.5 rounded-xl border border-line-warm bg-white p-4 shadow-popover-strong">
-          <p className="text-14 font-semibold text-ink">Copy {dayName}’s hours to</p>
-          <p className="text-12 text-ink-muted">{hoursSummary(weekly, day)}</p>
+          {/* Whole-pixel line heights, as Figma draws them, keep every row where C26 puts it. */}
+          <p className="text-14 leading-[18px] font-semibold text-ink">Copy {dayName}’s hours to</p>
+          <p className="text-12 leading-4 text-ink-muted">{hoursSummary(weekly, day)}</p>
           {same.length > 0 ? (
             <p className="rounded-lg bg-surface-sand px-2.5 py-2 text-12 leading-4 text-ink-soft">
               {shortDayList(same)} already {same.length === 1 ? "has" : "have"} these hours — nothing to copy there.
@@ -100,19 +102,20 @@ export function CopyHours({
                     <span className={cx("min-w-0 flex-1 text-13 font-medium", isSame ? "text-ink-faint" : "text-ink-soft")}>
                       {WEEKDAY_NAMES[target.day]}
                     </span>
-                    {hint ? <span className="text-11 font-medium text-ink-faint">{hint}</span> : null}
+                    {hint ? <span className={cx("text-11 leading-[14px] font-medium text-ink-faint", WHOLE_PIXEL_WIDTH)}>{hint}</span> : null}
                   </label>
                 </li>
               );
             })}
           </ul>
-          <p className="text-11 text-ink-faint">Replaces the hours on the days you pick.</p>
+          <p className="text-11 leading-[14px] text-ink-faint">Replaces the hours on the days you pick.</p>
           <div className="flex justify-end gap-2">
-            <Button variant="secondary" size="sm" onClick={popover.close}>
+            <Button variant="secondary" size="sm" onClick={popover.close} className={WHOLE_PIXEL_WIDTH}>
               Cancel
             </Button>
             <Button
               size="sm"
+              className={WHOLE_PIXEL_WIDTH}
               disabled={chosen.length === 0}
               onClick={() => {
                 onCopy(chosen);

@@ -3,7 +3,7 @@
 import { ArrowLeft, Calendar, CurrencyCircleDollar, Globe } from "@phosphor-icons/react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useReducer, useState } from "react";
+import { useEffect, useReducer, useRef, useState } from "react";
 import type { Availability } from "@/domain/availability";
 import { changeSummary, checkOpenBlock, editAvailability, isDirty, openEditor, valueToSave } from "@/domain/availability-editor";
 import { rangeProblemMessage } from "@/domain/day-ranges";
@@ -23,6 +23,7 @@ import { priceFieldId, PricingTab } from "./pricing-tab";
 import { BarterCard, BookingRulesCard, UnavailableDaysCard } from "./side-cards";
 import { UnsavedChangesModal, type EditorTab, type UnsavedPrompt } from "./unsaved-changes-modal";
 import { useLeaveGuard, type LeaveTarget } from "./use-leave-guard";
+import { WHOLE_PIXEL_WIDTH } from "./whole-pixel";
 import { WeeklyHoursCard } from "./weekly-hours-card";
 
 const PATH = "/bookings/availability";
@@ -37,6 +38,12 @@ function parseTab(value: string | null): EditorTab {
 }
 
 const urlFor = (tab: EditorTab) => `${PATH}?tab=${tab}`;
+
+/* Shown when a save never gets an answer, such as a dropped connection; the draft stays as it was. */
+const UNREACHED: Record<EditorTab, string> = {
+  availability: "Couldn’t save your hours. Check your connection and try again.",
+  pricing: "Couldn’t save your prices. Check your connection and try again.",
+};
 
 type AvailabilityScreenProps = {
   saved: Availability;
@@ -86,6 +93,16 @@ export function AvailabilityScreen({ saved, firstSetup, prices, bookedCalls, boo
     else switchTab(to);
   };
 
+  /* Retry runs the latest save, so it sends the draft as it is when clicked, not as it was when the save failed. */
+  const latestSave = useRef<Record<EditorTab, () => Promise<boolean>> | null>(null);
+
+  const showUnreached = (subject: EditorTab) =>
+    toast.show({
+      tone: "error",
+      message: UNREACHED[subject],
+      action: { label: "Retry", onAction: () => void latestSave.current?.[subject]() },
+    });
+
   const saveAvailability = async (): Promise<boolean> => {
     const value = valueToSave(editor);
     if (!value.ok) {
@@ -94,16 +111,22 @@ export function AvailabilityScreen({ saved, firstSetup, prices, bookedCalls, boo
       return false;
     }
     setSaving("availability");
-    const result = await saveAvailabilityAction(availabilityToJson(value.availability));
-    setSaving(null);
-    if (!result.ok) {
-      toast.show({ tone: "neutral", message: result.message });
+    try {
+      const result = await saveAvailabilityAction(availabilityToJson(value.availability));
+      if (!result.ok) {
+        toast.show({ tone: "neutral", message: result.message });
+        return false;
+      }
+      dispatch({ type: "saved", availability: result.availability });
+      setHasRow(true);
+      toast.show({ message: "Availability saved · Your booked calls stay as they are" });
+      return true;
+    } catch {
+      showUnreached("availability");
       return false;
+    } finally {
+      setSaving(null);
     }
-    dispatch({ type: "saved", availability: result.availability });
-    setHasRow(true);
-    toast.show({ message: "Availability saved · Your booked calls stay as they are" });
-    return true;
   };
 
   const savePrices = async (): Promise<boolean> => {
@@ -115,18 +138,28 @@ export function AvailabilityScreen({ saved, firstSetup, prices, bookedCalls, boo
       return false;
     }
     setSaving("pricing");
-    const result = await savePricesAction(read.table);
-    setSaving(null);
-    if (!result.ok) {
-      toast.show({ tone: "neutral", message: result.message });
+    try {
+      const result = await savePricesAction(read.table);
+      if (!result.ok) {
+        toast.show({ tone: "neutral", message: result.message });
+        return false;
+      }
+      setSavedPrices(result.prices);
+      setPriceDraft(priceDraftFrom(result.prices));
+      setShowPriceErrors(false);
+      toast.show({ message: "Prices saved · New requests use these prices" });
+      return true;
+    } catch {
+      showUnreached("pricing");
       return false;
+    } finally {
+      setSaving(null);
     }
-    setSavedPrices(result.prices);
-    setPriceDraft(priceDraftFrom(result.prices));
-    setShowPriceErrors(false);
-    toast.show({ message: "Prices saved · New requests use these prices" });
-    return true;
   };
+
+  useEffect(() => {
+    latestSave.current = { availability: saveAvailability, pricing: savePrices };
+  });
 
   const discard = (subject: EditorTab) => {
     if (subject === "availability") {
@@ -152,16 +185,18 @@ export function AvailabilityScreen({ saved, firstSetup, prices, bookedCalls, boo
     <div className="flex flex-col gap-6 pb-24 sm:pb-20 lg:-mt-1">
       <Link
         href="/bookings"
-        className="flex w-fit items-center gap-1.5 rounded-md text-13 font-medium text-ink-muted transition-colors duration-150 hover:text-ink"
+        className="-my-1 flex w-fit items-start gap-1.5 rounded-md py-1 text-13 leading-[17px] font-medium text-ink-muted transition-colors duration-150 hover:text-ink"
       >
-        <ArrowLeft size={14} aria-hidden />
+        {/* On whole pixels, 2 px below the text's top, as C5 draws it, so the arrow stays sharp. */}
+        <ArrowLeft size={14} aria-hidden className="mt-0.5 shrink-0" />
         Bookings
       </Link>
 
       <header className="flex flex-wrap items-center gap-3">
         <div className="flex min-w-0 flex-1 basis-[320px] flex-col gap-1.5">
-          <h1 className="text-24 font-semibold text-ink">Availability &amp; pricing</h1>
-          <p className="text-14 text-ink-muted">Set when people can book you, and what your calls cost.</p>
+          {/* Whole-pixel line heights, as Figma draws them (31.2 px as 31), keep the 55 px header of C5. */}
+          <h1 className="text-24 leading-[31px] font-semibold text-ink">Availability &amp; pricing</h1>
+          <p className="text-14 leading-[18px] text-ink-muted">Set when people can book you, and what your calls cost.</p>
         </div>
         <div className="flex items-center gap-3">
           {onTab ? (
@@ -172,7 +207,7 @@ export function AvailabilityScreen({ saved, firstSetup, prices, bookedCalls, boo
               value={editor.draft.timeZone}
               options={timeZoneChoices(editor.draft.timeZone).map((choice) => ({ value: choice.zone, label: choice.label }))}
               onChange={(timeZone) => dispatch({ type: "set-time-zone", timeZone })}
-              leadingIcon={<Globe size={14} aria-hidden className="shrink-0" />}
+              leadingIcon={<Globe size={14} aria-hidden className="shrink-0 text-ink-muted" />}
               listWidthClass="w-[230px]"
             />
           ) : null}
@@ -180,7 +215,7 @@ export function AvailabilityScreen({ saved, firstSetup, prices, bookedCalls, boo
             disabled={!canSave}
             loading={savingHere}
             onClick={() => void (onTab ? saveAvailability() : savePrices())}
-            className="disabled:bg-surface-disabled-warm! disabled:text-ink-ghost!"
+            className={`${WHOLE_PIXEL_WIDTH} disabled:bg-surface-disabled-warm! disabled:text-ink-ghost!`}
           >
             {savingHere ? "Saving…" : onTab ? "Save availability" : "Save prices"}
           </Button>

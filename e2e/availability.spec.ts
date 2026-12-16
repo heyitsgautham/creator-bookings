@@ -280,3 +280,132 @@ test("availability and pricing fit a phone with no sideways scroll @phone", asyn
   await expect(page.getByLabel("Video call, 15 min")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
+
+/** Drops every server action POST on this page, as a lost connection would, until the returned function runs. */
+async function dropSaves(page: Page): Promise<() => Promise<void>> {
+  const pattern = "**/bookings/availability**";
+  await page.route(pattern, (route) =>
+    route.request().method() === "POST" && route.request().headers()["next-action"] ? route.abort("failed") : route.fallback(),
+  );
+  return () => page.unroute(pattern);
+}
+
+test("a save that never reaches the server keeps the draft, says so, and Retry saves it", async ({ page }) => {
+  const creator = await openAvailability(page, { saved: true });
+  await editWednesdayAndThursday(page);
+  const restore = await dropSaves(page);
+
+  await saveButton(page).click();
+  const toast = page.getByRole("status");
+  await expect(toast.getByText("Couldn’t save your hours. Check your connection and try again.")).toBeVisible();
+  await expect(saveButton(page)).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Saving…" })).toHaveCount(0);
+  await expect(block(page, "10:00 AM – 2:00 PM", "Wednesday")).toBeVisible();
+  expect(await savedWeekly(creator.id)).toMatchObject({ wed: { enabled: true, ranges: [{ start: 600, end: 1080 }] } });
+
+  await restore();
+  await toast.getByRole("button", { name: "Retry" }).click();
+  await expect(toast.getByText("Availability saved · Your booked calls stay as they are")).toBeVisible();
+  await expect(saveButton(page)).toBeDisabled();
+  expect(await savedWeekly(creator.id)).toMatchObject({ wed: { enabled: true, ranges: [{ start: 600, end: 840 }] } });
+});
+
+test("a price save that never reaches the server keeps the prices typed, and Retry saves them", async ({ page }) => {
+  await openAvailability(page, { saved: true });
+  await page.getByRole("tab", { name: "Pricing" }).click();
+  const save = page.getByRole("button", { name: "Save prices" });
+  await page.getByLabel("Video call, 30 min").fill("1900");
+  const restore = await dropSaves(page);
+
+  await save.click();
+  const toast = page.getByRole("status");
+  await expect(toast.getByText("Couldn’t save your prices. Check your connection and try again.")).toBeVisible();
+  await expect(save).toBeEnabled();
+  await expect(page.getByLabel("Video call, 30 min")).toHaveValue("1900");
+
+  await restore();
+  await toast.getByRole("button", { name: "Retry" }).click();
+  await expect(toast.getByText("Prices saved · New requests use these prices")).toBeVisible();
+  await expect(save).toBeDisabled();
+  await expect(page.getByLabel("Video call, 30 min")).toHaveValue("1,900");
+});
+
+test("a test request that never reaches the server says so and leaves the page working @phone", async ({ page }) => {
+  await openAvailability(page, { saved: true });
+  await page.getByRole("tab", { name: "Pricing" }).click();
+  await dropSaves(page);
+  await page.getByRole("button", { name: "Send test request" }).click();
+  await expect(page.getByRole("status").getByText("Couldn’t send the test request. Check your connection and try again.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Send test request" })).toBeEnabled();
+});
+
+/** The panel's box and whether each of its buttons sits fully inside the window, without scrolling the page. */
+async function popoverFits(page: Page, name: string) {
+  const panel = page.getByRole("dialog", { name });
+  await expect(panel).toBeVisible();
+  const viewport = page.viewportSize();
+  const box = await panel.boundingBox();
+  if (!viewport || !box) throw new Error("No viewport or panel box");
+  const scrollY = await page.evaluate(() => window.scrollY);
+  const buttons = await panel.getByRole("button").evaluateAll((elements) =>
+    elements.map((element) => {
+      const rect = element.getBoundingClientRect();
+      return { top: rect.top, bottom: rect.bottom, hit: document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2) === element };
+    }),
+  );
+  return { top: box.y, bottom: box.y + box.height, height: viewport.height, scrollY, buttons };
+}
+
+test("the copy popover stays on a phone screen, above its row when there's no room below @phone", async ({ page }) => {
+  await openAvailability(page, { saved: true });
+  for (const day of ["Monday", "Saturday"]) {
+    const copy = page.getByRole("button", { name: `Copy ${day}’s hours` });
+    await copy.scrollIntoViewIfNeeded();
+    const scrollBefore = await page.evaluate(() => window.scrollY);
+    await copy.click();
+    const fit = await popoverFits(page, `Copy ${day}’s hours`);
+    expect(fit.scrollY).toBe(scrollBefore);
+    expect(fit.top).toBeGreaterThanOrEqual(0);
+    expect(fit.bottom).toBeLessThanOrEqual(fit.height);
+    expect(fit.buttons).toHaveLength(2);
+    for (const button of fit.buttons) {
+      expect(button.bottom).toBeLessThanOrEqual(fit.height);
+      expect(button.hit).toBe(true);
+    }
+    await page.getByRole("dialog", { name: `Copy ${day}’s hours` }).getByRole("button", { name: "Cancel" }).click();
+    await expect(page.getByRole("dialog", { name: `Copy ${day}’s hours` })).toBeHidden();
+  }
+});
+
+test("every control on Availability is at least 24 by 24 px on a phone @phone", async ({ page }) => {
+  await openAvailability(page, { saved: true });
+  const small = await page.getByRole("main").evaluate((main) =>
+    Array.from(main.querySelectorAll<HTMLElement>("button, a[href], input, [role=tab]"))
+      .filter((element) => element.getClientRects().length > 0)
+      .map((element) => {
+        const rect = element.getBoundingClientRect();
+        return { name: element.getAttribute("aria-label") ?? element.textContent?.trim() ?? element.tagName, width: rect.width, height: rect.height };
+      })
+      .filter((control) => control.width < 24 || control.height < 24),
+  );
+  expect(small).toEqual([]);
+});
+
+test("the booking pill reads creator.link, confirms Copy in place, and steps aside while a toast shows @phone", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await openAvailability(page, { saved: true, username: "pill.check" });
+  const pill = page.getByRole("region", { name: "Your booking page" });
+  await expect(pill).toContainText("creator.link/pill.check");
+
+  await pill.getByRole("button", { name: "Copy creator.link/pill.check" }).click();
+  await expect(pill.getByText("Link copied")).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("https://creator.link/pill.check");
+  await expect(page.getByRole("status")).toBeEmpty();
+
+  await page.getByRole("checkbox", { name: "Sunday" }).check();
+  await page.getByRole("button", { name: "Save availability" }).click();
+  await expect(page.getByRole("status").getByText("Availability saved")).toBeVisible();
+  await expect(pill).toBeHidden();
+  await expect(page.getByRole("status").getByText("Availability saved")).toBeHidden({ timeout: 8_000 });
+  await expect(pill).toBeVisible();
+});

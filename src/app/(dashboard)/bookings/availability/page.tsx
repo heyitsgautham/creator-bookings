@@ -36,7 +36,7 @@ async function LoadedAvailability() {
       firstSetup={state.kind === "never-set"}
       prices={prices}
       bookedCalls={bookedCalls}
-      bookingUrl={creator.websiteUrl}
+      bookingUrl={creator.bookingPageUrl}
       today={localDateOf(now, saved.timeZone)}
     />
   );

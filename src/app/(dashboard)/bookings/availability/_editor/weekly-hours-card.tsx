@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus, Shield, X } from "@phosphor-icons/react";
+import { Shield, X } from "@phosphor-icons/react";
 import { Fragment, type Dispatch } from "react";
 import type { EditorAction, OpenBlock } from "@/domain/availability-editor";
 import { suggestRange, withoutRange, type RangeProblem } from "@/domain/day-ranges";
@@ -10,6 +10,7 @@ import { Checkbox } from "@/ui/checkbox";
 import { cx } from "@/ui/cx";
 import { CopyHours } from "./copy-hours";
 import { RangeEditor } from "./range-editor";
+import { WHOLE_PIXEL_WIDTH } from "./whole-pixel";
 
 type WeeklyHoursCardProps = {
   weekly: WeeklyHours;
@@ -24,7 +25,7 @@ export function WeeklyHoursCard({ weekly, openBlock, blockProblem, dispatch }: W
   return (
     <section aria-labelledby="weekly-hours-title" className="flex flex-col gap-[18px] rounded-card border border-line bg-white p-4 sm:p-6">
       <div className="flex flex-col gap-1">
-        <h2 id="weekly-hours-title" className="text-16 leading-[20.8px] font-semibold text-ink">
+        <h2 id="weekly-hours-title" className="text-16 leading-[21px] font-semibold text-ink">
           Weekly hours
         </h2>
         <p className="text-13 leading-[18px] text-ink-muted">
@@ -121,9 +122,10 @@ function DayRow({ day, weekly, openBlock, blockProblem, dispatch }: DayRowProps)
                 disabled={suggestRange(ranges) === null}
                 onClick={() => dispatch({ type: "open-block", day, block: null })}
                 aria-label={`Add hours on ${dayName}`}
-                className="grid size-[30px] place-items-center rounded-lg border border-line text-ink-soft transition-colors duration-150 hover:border-line-strong hover:bg-surface-cool disabled:cursor-not-allowed disabled:opacity-40"
+                className="grid size-[30px] place-items-center rounded-lg border border-line text-16 leading-[21px] font-medium text-ink-soft transition-colors duration-150 hover:border-line-strong hover:bg-surface-cool disabled:cursor-not-allowed disabled:opacity-40"
               >
-                <Plus size={11} weight="bold" aria-hidden />
+                {/* C5 draws a text "+" in Geist Medium, not an icon. */}
+                <span aria-hidden>+</span>
               </button>
             )}
           </>
@@ -147,17 +149,23 @@ function TimeBlock({ range, dayName, onEdit, onRemove }: { range: TimeRange; day
         type="button"
         onClick={onEdit}
         aria-label={`Change ${label} on ${dayName}`}
-        className="h-[33px] rounded-lg border border-line-sand bg-white px-3 text-13 font-medium whitespace-nowrap text-ink transition-colors duration-150 hover:border-line-strong"
+        className={cx(
+          "h-[33px] rounded-lg border border-line-sand bg-white px-3 text-13 font-medium whitespace-nowrap text-ink transition-colors duration-150 hover:border-line-strong",
+          WHOLE_PIXEL_WIDTH,
+        )}
       >
         {label}
       </button>
+      {/* A 24 px button around the drawn 18 px knob, centred where C5 draws the knob, so it is easy to hit. */}
       <button
         type="button"
         onClick={onRemove}
         aria-label={`Remove ${label} on ${dayName}`}
-        className="absolute -top-1.5 -right-1.5 grid size-[18px] place-items-center rounded-full border border-line-sand bg-white text-ink-muted opacity-0 shadow-knob transition-[opacity,background-color,color] duration-150 group-hover:opacity-100 hover:bg-ink hover:text-white focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
+        className="group/remove absolute -top-[9px] -right-[9px] grid size-6 place-items-center rounded-full opacity-0 transition-opacity duration-150 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
       >
-        <X size={9} weight="bold" aria-hidden />
+        <span className="grid size-[18px] place-items-center rounded-full border border-line-sand bg-white text-ink-muted shadow-knob transition-colors duration-150 group-hover/remove:bg-ink group-hover/remove:text-white">
+          <X size={9} weight="bold" aria-hidden />
+        </span>
       </button>
     </div>
   );
