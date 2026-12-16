@@ -214,7 +214,7 @@ test("the demo states move Kabir's call into the join window and then live", asy
   await page.reload();
   await expect(kabir.getByText("Live", { exact: true })).toBeVisible();
   await expect(nextCall).toContainText("Started 2 min ago");
-  await kabir.getByRole("button", { name: "Join the call with Kabir Singh now" }).click();
+  await kabir.getByRole("button", { name: "Join now with Kabir Singh" }).click();
   await expect(lobby).toBeVisible();
 });
 

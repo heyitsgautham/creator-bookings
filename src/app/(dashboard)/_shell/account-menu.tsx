@@ -37,7 +37,6 @@ export function AccountMenu({ fullName, contact, avatarUrl }: AccountMenuProps) 
         type="button"
         {...menu.triggerProps}
         aria-haspopup="menu"
-        aria-label={`Account menu for ${fullName}`}
         aria-busy={pending || undefined}
         className="flex h-[63px] w-full items-center gap-3 rounded-xl border border-line bg-white px-2.5 text-left transition-colors duration-150 hover:border-line-strong aria-expanded:border-line-strong"
       >

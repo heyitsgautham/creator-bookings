@@ -428,7 +428,7 @@ async function inputValues(page: Page): Promise<string[]> {
 }
 
 async function signOutFromMenu(page: Page, fullName: string) {
-  await page.getByRole("complementary").getByRole("button", { name: `Account menu for ${fullName}` }).click();
+  await page.getByRole("complementary").getByRole("button", { name: new RegExp(`^${fullName}`) }).click();
   await page.getByRole("menuitem", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByRole("heading", { name: "Lo-Fi Dummy Headline Goes Here" })).toBeVisible();

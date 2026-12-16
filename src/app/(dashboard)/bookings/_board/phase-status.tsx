@@ -39,7 +39,7 @@ export function PhaseStatus({ call, now, onJoin }: PhaseStatusProps) {
           <Pill tone="red" size="md" icon={<span aria-hidden className="size-1.5 rounded-full bg-danger-strong" />}>
             Live
           </Pill>
-          <Button variant="danger" size="sm" leadingIcon={joinIcon} onClick={onJoin} aria-label={`Join the call with ${call.fan.name} now`}>
+          <Button variant="danger" size="sm" leadingIcon={joinIcon} onClick={onJoin} aria-label={`Join now with ${call.fan.name}`}>
             Join now
           </Button>
         </>

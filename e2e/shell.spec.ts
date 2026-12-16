@@ -39,7 +39,7 @@ test("the shell shows the signed-in creator's own name, contact and website", as
 
   const sidebar = page.getByRole("complementary");
   await expect(sidebar.getByText(`creators.app/${username}`)).toBeVisible();
-  await expect(sidebar.getByRole("button", { name: "Account menu for Meher Joshi" })).toContainText(creator.email);
+  await expect(sidebar.getByRole("button", { name: /^Meher Joshi/ })).toContainText(creator.email);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^Good (morning|afternoon|evening), Meher$/);
   await expect(sidebar.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
 });
@@ -49,7 +49,7 @@ test("the account menu works from the keyboard and moves Kabir's call", async ({
   await completeProfile(creator, { firstName: "Meher", lastName: "Joshi", username: `menu${creator.id.slice(0, 6).toLowerCase()}` });
   await page.goto("/home");
 
-  const trigger = page.getByRole("complementary").getByRole("button", { name: "Account menu for Meher Joshi" });
+  const trigger = page.getByRole("complementary").getByRole("button", { name: /^Meher Joshi/ });
   await trigger.focus();
   await page.keyboard.press("Enter");
   const menu = page.getByRole("menu", { name: "Account" });
@@ -73,7 +73,7 @@ test("sign out ends the session", async ({ page }) => {
   await completeProfile(creator, { firstName: "Meher", lastName: "Joshi", username: `out${creator.id.slice(0, 6).toLowerCase()}` });
   await page.goto("/home");
 
-  await page.getByRole("complementary").getByRole("button", { name: "Account menu for Meher Joshi" }).click();
+  await page.getByRole("complementary").getByRole("button", { name: /^Meher Joshi/ }).click();
   await page.getByRole("menuitem", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/$/);
   const response = await page.request.get("/home", { maxRedirects: 0 });
