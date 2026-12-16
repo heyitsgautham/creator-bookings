@@ -52,7 +52,8 @@ async function compare(browser: Browser, slug: string, recipe: Extract<Recipe, {
   try {
     const page = await context.newPage();
     await recipe.drive({ page });
-    await page.waitForLoadState("networkidle");
+    // Best effort: a recipe that holds a request open on purpose (C40 "Saving…") never goes idle.
+    await page.waitForLoadState("networkidle", { timeout: 5_000 }).catch(() => undefined);
     await page.addStyleTag({ content: "nextjs-portal { display: none !important; }" });
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
     const capture = PNG.sync.read(await page.screenshot({ fullPage: true, animations: "disabled", caret: "hide" }));
