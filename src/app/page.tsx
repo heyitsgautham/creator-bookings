@@ -1,67 +1,70 @@
-import Image from "next/image";
+import Link from "next/link";
 
-export default function Home() {
+/*
+ * The lo-fi dummy landing page (landing-page-lo-fi-dummy). Its copy and greys are placeholders the Figma
+ * draws on purpose. "Sign In", "Join as a Creator" and "Get Started" all open the sign-in card.
+ */
+
+const NAV_ITEMS = ["Nav 1", "Nav 2", "Nav 3", "Nav 4"];
+
+const linkFocus = "rounded-sm focus-visible:outline-offset-4";
+
+export default function LandingPage() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className="min-h-dvh bg-white font-inter">
+      <header className="flex h-[65px] items-center justify-between gap-4 bg-surface-stat px-4 sm:px-6">
+        <div aria-hidden className="h-6 w-[110px] shrink-0 bg-lofi-logo" />
+        <nav aria-label="Main" className="hidden bg-white lg:block">
+          <ul className="flex gap-8 text-14 leading-[16.9px] text-lofi-muted">
+            {NAV_ITEMS.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </nav>
+        <div className="flex items-center justify-end gap-4 sm:gap-6 lg:w-[467px]">
+          <Link
+            href="/sign-in"
+            className={`${linkFocus} text-14 leading-[16.9px] text-lofi-ink underline-offset-4 hover:underline`}
+          >
+            Sign In
+          </Link>
+          <Link
+            href="/sign-in"
+            className={`${linkFocus} h-[33px] whitespace-nowrap rounded-sm bg-lofi-dark px-4 py-2 text-14 leading-[16.9px] text-white transition-colors duration-150 hover:bg-lofi-button`}
+          >
+            Join as a Creator
+          </Link>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+      </header>
+
+      <main className="flex flex-col items-center gap-5 bg-lofi-paper lg:min-h-[1331px] px-4 py-16 sm:px-6 sm:py-24">
+        <p className="text-center text-12 leading-[14.5px] tracking-[1.2px] text-lofi-hint">PLACEHOLDER EYEBROW TEXT</p>
+        <h1 className="max-w-[760px] text-center text-[34px] leading-[1.21] font-bold text-lofi-heading sm:text-[48px] sm:leading-[58px]">
+          Lo-Fi Dummy Headline Goes Here
+        </h1>
+        <p className="max-w-[560px] text-center text-[18px] leading-[22px] text-lofi-muted">
+          Placeholder supporting copy for the dummy landing page. This text stands in for real messaging until content
+          is finalized.
+        </p>
+        <div className="flex gap-3 bg-white">
+          <Link
+            href="/sign-in"
+            className={`${linkFocus} h-[41px] rounded-sm bg-lofi-button px-6 py-3 text-14 leading-[16.9px] text-white transition-colors duration-150 hover:bg-lofi-heading`}
           >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
+            Get Started
+          </Link>
           <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+            href="#preview"
+            className={`${linkFocus} h-[43px] rounded-sm border border-lofi-rule px-6 py-3 text-14 leading-[16.9px] text-lofi-button transition-colors duration-150 hover:bg-lofi-paper`}
           >
-            Documentation
+            Learn More
           </a>
+        </div>
+        <div
+          id="preview"
+          className="grid aspect-[1000/460] w-full max-w-[1000px] scroll-mt-6 place-items-center bg-lofi-block"
+        >
+          <span className="text-14 leading-[16.9px] text-lofi-hint">IMAGE PLACEHOLDER</span>
         </div>
       </main>
     </div>
