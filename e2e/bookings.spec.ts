@@ -147,18 +147,36 @@ test("Undo is refused once the decline is old", async ({ page }) => {
   await expect(requestCard(page, "Rohan Mehta")).toBeHidden();
 });
 
-test("Cancel all upcoming calls asks first, then cancels and refunds every booked call", async ({ page }) => {
+test("every ⋯ opens C49's menu under the list, and Cancel all upcoming calls asks first, then cancels and refunds", async ({ page }) => {
   const creator = await bookingsCreator(page);
   await page.goto("/bookings");
 
-  await page.getByRole("button", { name: "More actions for the call with Kabir Singh" }).click();
+  const kabirMore = page.getByRole("button", { name: "More actions for the call with Kabir Singh" });
+  const menu = page.getByRole("menu", { name: "Upcoming calls" });
+  await kabirMore.click();
+  await expect(kabirMore).toHaveAttribute("aria-expanded", "true");
+  await expect(page.getByRole("menuitem", { name: "Cancel all upcoming calls" })).toBeFocused();
+  const list = page.getByRole("heading", { name: "Upcoming" }).locator("..").locator("..").getByRole("list");
+  const [listBox, menuBox] = [await list.boundingBox(), await menu.boundingBox()];
+  expect(menuBox && listBox && menuBox.y - (listBox.y + listBox.height)).toBeCloseTo(45, 0);
+  expect(menuBox && listBox && menuBox.x - listBox.x).toBeCloseTo(287, 0);
+
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+  await expect(kabirMore).toBeFocused();
+
+  await kabirMore.click();
   await page.getByRole("menuitem", { name: "Cancel all upcoming calls" }).click();
   const confirm = page.getByRole("dialog", { name: "Cancel all upcoming calls?" });
   await expect(confirm).toContainText("3 calls · ₹3,800 goes back to fans");
-
   await confirm.getByRole("button", { name: "Keep calls" }).click();
   await expect(confirm).toBeHidden();
   expect((await seededCall(creator.id, "kabir")).status).toBe("upcoming");
+
+  await page.getByRole("button", { name: "More actions for the call with Ananya Rao" }).click();
+  await expect(menu).toBeVisible();
+  await page.getByRole("heading", { name: "Bookings", level: 1 }).click();
+  await expect(menu).toBeHidden();
 
   await page.getByRole("button", { name: "More actions for the call with Ananya Rao" }).click();
   await page.getByRole("menuitem", { name: "Cancel all upcoming calls" }).click();

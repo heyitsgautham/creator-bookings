@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { activeUpcoming, openRequests, pastCalls, refundTotal } from "./booking-board";
-import { cancelled, declined, HOUR, MINUTE, requested, upcoming } from "./test-support/calls";
+import { callId, cancelled, declined, HOUR, MINUTE, requested, upcoming } from "./test-support/calls";
 
 const now = new Date("2026-12-16T10:00:00Z");
 const at = (ms: number) => new Date(now.getTime() + ms);
@@ -11,7 +11,7 @@ describe("openRequests", () => {
     const priya = requested({ id: "priya", startsAt: at(3 * 24 * HOUR), requestedAt: at(-26 * HOUR) });
     const expired = requested({ id: "old", startsAt: at(5 * 24 * HOUR), requestedAt: at(-49 * HOUR) });
     const call = upcoming({ id: "kabir", startsAt: at(2 * HOUR) });
-    expect(openRequests([rohan, expired, call, priya], now).map((request) => request.id)).toEqual(["priya", "rohan"]);
+    expect(openRequests([rohan, expired, call, priya], now).map((request) => request.id)).toEqual([callId("priya"), callId("rohan")]);
   });
 
   it("drops a request the moment its deadline passes", () => {
@@ -26,7 +26,7 @@ describe("activeUpcoming", () => {
     const later = upcoming({ id: "later", startsAt: at(2 * 24 * HOUR) });
     const soon = upcoming({ id: "soon", startsAt: at(8 * MINUTE) });
     const ended = upcoming({ id: "ended", startsAt: at(-3 * 24 * HOUR) });
-    expect(activeUpcoming([later, ended, soon, live], now).map((call) => call.id)).toEqual(["live", "soon", "later"]);
+    expect(activeUpcoming([later, ended, soon, live], now).map((call) => call.id)).toEqual([callId("live"), callId("soon"), callId("later")]);
   });
 
   it("ends a call when its length has passed", () => {
@@ -45,10 +45,10 @@ describe("pastCalls", () => {
     const open = requested({ id: "rohan", startsAt: at(4 * 24 * HOUR), requestedAt: at(-8 * HOUR) });
 
     expect(pastCalls([completed, gone, off, expired, active, open], now).map((entry) => [entry.outcome, entry.call.id])).toEqual([
-      ["cancelled", "meera"],
-      ["declined", "priya"],
-      ["expired", "old"],
-      ["completed", "arjun"],
+      ["cancelled", callId("meera")],
+      ["declined", callId("priya")],
+      ["expired", callId("old")],
+      ["completed", callId("arjun")],
     ]);
   });
 });

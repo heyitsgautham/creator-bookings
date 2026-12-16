@@ -46,7 +46,7 @@ describe("callNotice", () => {
 describe("dismissNotice and snoozeNotice", () => {
   it("start over for a different call", () => {
     const memory = snoozeNotice(dismissNotice(null, kabir, "started"), callId("ananya"), now);
-    expect(memory).toEqual({ callId: "ananya", snoozedUntil: at(5 * MINUTE), dismissed: null });
+    expect(memory).toEqual({ callId: callId("ananya"), snoozedUntil: at(5 * MINUTE), dismissed: null });
   });
 
   it("never lowers what was dismissed", () => {

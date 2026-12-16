@@ -1,11 +1,13 @@
 import "server-only";
-import { and, eq, gte, inArray } from "drizzle-orm";
+import { and, eq, gt, gte, inArray, lt, sql } from "drizzle-orm";
+import { RECOMMENDED_RULES } from "@/domain/availability";
 import { activeUpcoming, refundTotal } from "@/domain/booking-board";
-import { respondByFor, type DeclineReason } from "@/domain/call";
+import { callEndsAt, respondByFor, UNDO_DECLINE_MS, type DeclineReason } from "@/domain/call";
+import { clashingCall } from "@/domain/call-clash";
 import type { CallId, CreatorId } from "@/domain/ids";
 import type { Rupees } from "@/domain/money";
-import { db } from "../db/client";
-import { call } from "../db/schema";
+import { db, type Db } from "../db/client";
+import { availability, call } from "../db/schema";
 import { callFromRow } from "./call-row";
 
 /*
@@ -14,12 +16,15 @@ import { callFromRow } from "./call-row";
  * can never apply an answer twice or touch another creator's call.
  */
 
-/** "Undo" on the decline toast stays honoured this long after the decline, even if the toast was held open. */
-const UNDO_DECLINE_MS = 2 * 60_000;
+/** The longest call, so a booked call that could clash starts at most this long before a request. */
+const LONGEST_CALL_MS = 60 * 60_000;
+const MINUTE_MS = 60_000;
 
 /** Why an answer to a request was refused: it is gone (answered elsewhere, or not this creator's) or expired. */
 export type Refusal = { ok: false; reason: "not-found" | "expired" };
-export type AcceptResult = { ok: true; fanName: string } | Refusal;
+/** The booked call that already holds a request's time, counting the creator's break between calls. */
+export type SlotTaken = { ok: false; reason: "slot-taken"; bookedWith: string; bookedAt: Date; breakMinutes: number };
+export type AcceptResult = { ok: true; fanName: string } | Refusal | SlotTaken;
 export type DeclineResult = { ok: true; fanName: string; refund: Rupees } | Refusal;
 export type UndoResult = { ok: true } | { ok: false; reason: "too-late" };
 export type CancelAllResult = { cancelled: number; refunded: Rupees };
@@ -28,23 +33,67 @@ function ownCall(creatorId: CreatorId, callId: CallId) {
   return and(eq(call.id, callId), eq(call.creatorId, creatorId));
 }
 
-async function openRequest(input: { creatorId: CreatorId; callId: CallId; now: Date }) {
-  const [row] = await db.select().from(call).where(and(ownCall(input.creatorId, input.callId), eq(call.status, "requested")));
+type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
+
+async function openRequest(input: { creatorId: CreatorId; callId: CallId; now: Date }, reader: Db | Tx = db) {
+  const [row] = await reader.select().from(call).where(and(ownCall(input.creatorId, input.callId), eq(call.status, "requested")));
   if (!row) return { ok: false, reason: "not-found" } as const;
   if (respondByFor(row).getTime() <= input.now.getTime()) return { ok: false, reason: "expired" } as const;
   return { ok: true, row } as const;
 }
 
-/** "Accept": the request becomes a booked call. */
+/**
+ * Holds this creator's accepts one at a time until the transaction ends. A row lock on booked calls cannot do
+ * this alone: two accepts that each see the other's call still "requested" would both pass the clash check.
+ */
+async function lockCreatorBookings(tx: Tx, creatorId: CreatorId): Promise<void> {
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`bookings:${creatorId}`}, 0))`);
+}
+
+async function breakMinutesOf(tx: Tx, creatorId: CreatorId): Promise<number> {
+  const [row] = await tx
+    .select({ breakMinutes: availability.breakMinutes })
+    .from(availability)
+    .where(eq(availability.creatorId, creatorId));
+  return row?.breakMinutes ?? RECOMMENDED_RULES.breakMinutes;
+}
+
+/**
+ * "Accept": the request becomes a booked call, unless its time clashes with a call already booked, counting the
+ * creator's break. The check and the write run in one transaction under a per-creator lock, so of two clashing
+ * requests accepted at the same moment exactly one gets the slot, as the Figma's "the first one you accept gets
+ * the slot" promises.
+ */
 export async function acceptRequest(input: { creatorId: CreatorId; callId: CallId; now: Date }): Promise<AcceptResult> {
-  const found = await openRequest(input);
-  if (!found.ok) return found;
-  const updated = await db
-    .update(call)
-    .set({ status: "upcoming" })
-    .where(and(ownCall(input.creatorId, input.callId), eq(call.status, "requested")))
-    .returning({ fanName: call.fanName });
-  return updated[0] ? { ok: true, fanName: updated[0].fanName } : { ok: false, reason: "not-found" };
+  return db.transaction(async (tx) => {
+    await lockCreatorBookings(tx, input.creatorId);
+    const found = await openRequest(input, tx);
+    if (!found.ok) return found;
+
+    const request = found.row;
+    const breakMinutes = await breakMinutesOf(tx, input.creatorId);
+    const reach = breakMinutes * MINUTE_MS;
+    const nearby = await tx
+      .select({ fanName: call.fanName, startsAt: call.startsAt, minutes: call.minutes })
+      .from(call)
+      .where(
+        and(
+          eq(call.creatorId, input.creatorId),
+          eq(call.status, "upcoming"),
+          gt(call.startsAt, new Date(request.startsAt.getTime() - LONGEST_CALL_MS - reach)),
+          lt(call.startsAt, new Date(callEndsAt(request).getTime() + reach)),
+        ),
+      );
+    const clash = clashingCall({ request, booked: nearby, breakMinutes });
+    if (clash) return { ok: false, reason: "slot-taken", bookedWith: clash.fanName, bookedAt: clash.startsAt, breakMinutes };
+
+    const updated = await tx
+      .update(call)
+      .set({ status: "upcoming" })
+      .where(and(ownCall(input.creatorId, input.callId), eq(call.status, "requested")))
+      .returning({ fanName: call.fanName });
+    return updated[0] ? { ok: true, fanName: updated[0].fanName } : { ok: false, reason: "not-found" };
+  });
 }
 
 export type DeclineInput = {

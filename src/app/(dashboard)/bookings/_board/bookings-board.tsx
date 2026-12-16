@@ -4,7 +4,7 @@ import { CaretRight } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import { useOptimistic, useTransition } from "react";
 import { activeUpcoming, openRequests } from "@/domain/booking-board";
-import type { RequestedCall, UpcomingCall } from "@/domain/call";
+import { UNDO_DECLINE_MS, type RequestedCall, type UpcomingCall } from "@/domain/call";
 import { firstName } from "@/domain/call-labels";
 import { formatRupees } from "@/domain/money";
 import { useToast } from "@/ui/toast";
@@ -16,6 +16,7 @@ import { CallDetailsPanel } from "./call-details-panel";
 import { CancelAllDialog } from "./cancel-all-dialog";
 import { DeclineModal, type DeclineAnswer } from "./decline-modal";
 import { NextCallCard } from "./next-call-card";
+import { refusalToast } from "./refusal-toast";
 import { RequestCard } from "./request-card";
 import { SectionHead } from "./section-head";
 import { UpcomingList } from "./upcoming-list";
@@ -57,6 +58,9 @@ function applyChange(calls: BoardCall[], change: Change): BoardCall[] {
 
 const OFFLINE = "Couldn’t reach Creators.app. Check your connection and try again.";
 
+/** The decline toast leaves a little before the server stops honouring Undo, so a last-second click still lands. */
+const UNDO_TOAST_MS = UNDO_DECLINE_MS - 5_000;
+
 type BookingsBoardProps = { calls: BoardCall[]; serverNow: Date; timeZone: string; bookAheadDays: number };
 
 /** C1's body: requests and upcoming calls on the left, the next call on the right, and every dialog they open. */
@@ -74,20 +78,17 @@ export function BookingsBoard({ calls, serverNow, timeZone, bookAheadDays }: Boo
   const lobby = useDialog<UpcomingCall>();
   const cancelAll = useDialog<UpcomingCall[]>();
 
-  const refused = (reason: "not-found" | "expired") =>
-    toast.show({
-      tone: "neutral",
-      message: reason === "expired" ? "That request has expired" : "That request was already answered",
-    });
-
   const accept = (request: RequestedCall) => {
     details.close();
     startTransition(async () => {
       change({ kind: "accept", request });
       try {
         const result = await acceptRequestAction({ callId: request.id });
-        if (result.ok) toast.show({ tone: "success", message: `Request accepted · ${firstName(result.fanName)}’s call is booked` });
-        else refused(result.reason);
+        toast.show(
+          result.ok
+            ? { tone: "success", message: `Request accepted · ${firstName(result.fanName)}’s call is booked` }
+            : refusalToast(result, new Date(), timeZone),
+        );
       } catch {
         toast.show({ tone: "neutral", message: OFFLINE });
       }
@@ -102,7 +103,9 @@ export function BookingsBoard({ calls, serverNow, timeZone, bookAheadDays }: Boo
         toast.show(
           result.ok
             ? { tone: "neutral", message: `${firstName(request.fan.name)}’s request is back` }
-            : { tone: "neutral", message: "Too late to undo. The refund has gone through." },
+            : result.reason === "too-late"
+              ? { tone: "neutral", message: "Too late to undo. The refund has gone through." }
+              : refusalToast(result, new Date(), timeZone),
         );
       } catch {
         toast.show({ tone: "neutral", message: OFFLINE });
@@ -116,13 +119,14 @@ export function BookingsBoard({ calls, serverNow, timeZone, bookAheadDays }: Boo
       try {
         const result = await declineRequestAction({ callId: request.id, ...answer });
         if (!result.ok) {
-          refused(result.reason);
+          toast.show(refusalToast(result, new Date(), timeZone));
           return;
         }
         toast.show({
           tone: "success-bright",
           message: `Request declined · ${firstName(result.fanName)} is refunded ${formatRupees(result.refund)}`,
           action: { label: "Undo", onAction: () => undo(request) },
+          durationMs: UNDO_TOAST_MS,
         });
       } catch {
         toast.show({ tone: "neutral", message: OFFLINE });

@@ -8,9 +8,11 @@ import { toRupees } from "../money";
 export const MINUTE = 60_000;
 export const HOUR = 60 * MINUTE;
 
-export function callId(value: string): CallId {
-  const id = parseCallId(value);
-  if (id === null) throw new Error(`bad fixture id ${value}`);
+/** A readable fixture name, up to six letters, as the uuid a stored call carries: "kabir" ends in 006b61626972. */
+export function callId(name: string): CallId {
+  const hex = [...new TextEncoder().encode(name)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+  const id = parseCallId(`00000000-0000-4000-8000-${hex.padStart(12, "0")}`);
+  if (id === null) throw new Error(`bad fixture id ${name}`);
   return id;
 }
 

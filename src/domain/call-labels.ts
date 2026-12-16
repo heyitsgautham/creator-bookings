@@ -121,3 +121,15 @@ export function slotConflictLabel(others: number, place: "card" | "panel"): stri
   const count = `${others} other ${others === 1 ? "request" : "requests"} for this time`;
   return `${count} ${place === "card" ? "·" : "—"} the first one you accept gets the slot`;
 }
+
+/** Why "Accept" was refused: the booked call that holds the time, and the break that keeps them apart. */
+export function slotTakenLabel(
+  taken: { bookedWith: string; bookedAt: Date; breakMinutes: number },
+  now: Date,
+  timeZone: string,
+): string {
+  const day = relativeDayLabel(taken.bookedAt, now, timeZone);
+  const when = day === "Today" || day === "Tomorrow" ? day.toLowerCase() : `on ${day}`;
+  const gap = taken.breakMinutes > 0 ? `, counting your ${taken.breakMinutes} min break` : "";
+  return `It clashes with your ${clockLabel(taken.bookedAt, timeZone)} call with ${firstName(taken.bookedWith)} ${when}${gap}.`;
+}

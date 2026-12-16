@@ -64,6 +64,9 @@ export type CallStatus = Call["status"];
 
 export const DECLINE_NOTE_MAX = 300;
 
+/** "Undo" on a decline is honoured this long after it. The decline toast stays up for the same window. */
+export const UNDO_DECLINE_MS = 2 * 60_000;
+
 /** Requests expire 48h after they arrive, or 2h before the call, whichever comes first. */
 export const REQUEST_TTL_MS = 48 * 60 * 60_000;
 export const REQUEST_CUTOFF_BEFORE_CALL_MS = 2 * 60 * 60_000;

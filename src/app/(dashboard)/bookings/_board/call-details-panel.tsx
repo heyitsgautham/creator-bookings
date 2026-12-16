@@ -67,8 +67,9 @@ function PanelBody({
             ) : null}
           </div>
         </div>
-        <span className="mt-0.5 flex">
-          <CloseButton onClick={onClose} label="Close details" />
+        {/* C23's ✕ is a 12 px glyph whose right edge sits 3 px past the content edge. */}
+        <span className="-mr-[3px] mt-px flex">
+          <CloseButton onClick={onClose} label="Close details" size={20} />
         </span>
       </div>
 

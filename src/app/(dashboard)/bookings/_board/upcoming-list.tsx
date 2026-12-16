@@ -1,12 +1,11 @@
 "use client";
 
-import { useId } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { UpcomingCall } from "@/domain/call";
 import { dateBadge, upcomingMetaLabel } from "@/domain/call-labels";
+import type { CallId } from "@/domain/ids";
 import { Button } from "@/ui/button";
 import { cx } from "@/ui/cx";
-import { Menu, MenuItem } from "@/ui/menu";
-import { usePopover } from "@/ui/popover";
 import { CallKindIcon } from "../../_calls/call-kind-icon";
 import { FanAvatar } from "./fan-avatar";
 import { PhaseStatus } from "./phase-status";
@@ -20,8 +19,20 @@ type UpcomingListProps = {
   onCancelAll: () => void;
 };
 
-/** "UPCOMING": the next call shows its countdown or join button, later ones a "Details" button. */
+/**
+ * "UPCOMING": the next call shows its countdown or join button, later ones a "Details" button. Every row's "⋯"
+ * opens C49's menu, which C49 draws centred under the list rather than under the button.
+ */
 export function UpcomingList({ calls, now, timeZone, onDetails, onJoin, onCancelAll }: UpcomingListProps) {
+  const menuId = useId();
+  const [menu, setMenu] = useState<{ openFor: CallId; trigger: HTMLButtonElement } | null>(null);
+  const closeMenu = useCallback((returnFocus: boolean) => {
+    setMenu((current) => {
+      if (returnFocus) current?.trigger.focus();
+      return null;
+    });
+  }, []);
+
   if (calls.length === 0) {
     return (
       <p className="rounded-card border border-dashed border-line px-5 py-6 text-center text-13 text-ink-muted">
@@ -30,20 +41,29 @@ export function UpcomingList({ calls, now, timeZone, onDetails, onJoin, onCancel
     );
   }
   return (
-    <ul className="divide-y divide-line rounded-card border border-line">
-      {calls.map((call, index) => (
-        <UpcomingRow
-          key={call.id}
-          call={call}
-          isNext={index === 0}
-          now={now}
-          timeZone={timeZone}
-          onDetails={() => onDetails(call)}
-          onJoin={() => onJoin(call)}
-          onCancelAll={onCancelAll}
-        />
-      ))}
-    </ul>
+    <>
+      <ul className="divide-y divide-line rounded-card border border-line">
+        {calls.map((call, index) => (
+          <UpcomingRow
+            key={call.id}
+            call={call}
+            isNext={index === 0}
+            now={now}
+            timeZone={timeZone}
+            onDetails={() => onDetails(call)}
+            onJoin={() => onJoin(call)}
+            more={{
+              fanName: call.fan.name,
+              menuId,
+              expanded: menu?.openFor === call.id,
+              onToggle: (trigger) =>
+                setMenu((current) => (current?.openFor === call.id ? null : { openFor: call.id, trigger })),
+            }}
+          />
+        ))}
+      </ul>
+      {menu ? <CallsMenu id={menuId} trigger={menu.trigger} onClose={closeMenu} onCancelAll={onCancelAll} /> : null}
+    </>
   );
 }
 
@@ -54,10 +74,10 @@ type UpcomingRowProps = {
   timeZone: string;
   onDetails: () => void;
   onJoin: () => void;
-  onCancelAll: () => void;
+  more: MoreButtonProps;
 };
 
-function UpcomingRow({ call, isNext, now, timeZone, onDetails, onJoin, onCancelAll }: UpcomingRowProps) {
+function UpcomingRow({ call, isNext, now, timeZone, onDetails, onJoin, more }: UpcomingRowProps) {
   const nameId = useId();
   const badge = dateBadge(call.startsAt, now, timeZone);
 
@@ -94,31 +114,89 @@ function UpcomingRow({ call, isNext, now, timeZone, onDetails, onJoin, onCancelA
             Details
           </Button>
         )}
-        <MoreMenu fanName={call.fan.name} onCancelAll={onCancelAll} />
+        <MoreButton {...more} />
       </div>
     </li>
   );
 }
 
-/** The "⋯" on a row. C49 draws its one action, red, as the whole menu. */
-function MoreMenu({ fanName, onCancelAll }: { fanName: string; onCancelAll: () => void }) {
-  const menu = usePopover();
+type MoreButtonProps = {
+  fanName: string;
+  menuId: string;
+  expanded: boolean;
+  onToggle: (trigger: HTMLButtonElement) => void;
+};
+
+/** The "⋯" on a row. Every row opens the same list menu, so C49 marks none of them as the open one. */
+function MoreButton({ fanName, menuId, expanded, onToggle }: MoreButtonProps) {
   return (
-    <>
+    <button
+      type="button"
+      aria-haspopup="menu"
+      aria-expanded={expanded}
+      aria-controls={expanded ? menuId : undefined}
+      aria-label={`More actions for the call with ${fanName}`}
+      onClick={(event) => onToggle(event.currentTarget)}
+      className="grid size-[34px] place-items-center rounded-lg text-16 leading-[20.8px] font-bold text-ink-soft transition-colors hover:bg-surface-cool"
+    >
+      <span aria-hidden>⋯</span>
+    </button>
+  );
+}
+
+type CallsMenuProps = {
+  id: string;
+  trigger: HTMLButtonElement;
+  onClose: (returnFocus: boolean) => void;
+  onCancelAll: () => void;
+};
+
+/**
+ * C49's red menu, 45 px under the list and 19 px right of the column's centre on wide screens, centred on narrow
+ * ones. Its one item asks before anything is cancelled. Escape returns focus to the "⋯"; a click elsewhere or Tab
+ * closes it.
+ */
+function CallsMenu({ id, trigger, onClose, onCancelAll }: CallsMenuProps) {
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    ref.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+    const closeOutside = (event: PointerEvent) => {
+      if (!(event.target instanceof Node)) return;
+      if (ref.current?.contains(event.target) || trigger.contains(event.target)) return;
+      onClose(false);
+    };
+    document.addEventListener("pointerdown", closeOutside);
+    return () => document.removeEventListener("pointerdown", closeOutside);
+  }, [trigger, onClose]);
+
+  return (
+    <div
+      ref={ref}
+      id={id}
+      role="menu"
+      aria-label="Upcoming calls"
+      onKeyDown={(event) => {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          onClose(true);
+        } else if (event.key === "Tab") {
+          onClose(false);
+        }
+      }}
+      className="mt-[33px] w-[200px] self-center rounded-xl border border-line bg-danger p-1.5 xl:ml-[287px] xl:self-start"
+    >
       <button
         type="button"
-        {...menu.triggerProps}
-        aria-haspopup="menu"
-        aria-label={`More actions for the call with ${fanName}`}
-        className="grid size-[34px] place-items-center rounded-lg text-16 leading-[20.8px] font-bold text-ink-soft transition-colors hover:bg-surface-cool aria-expanded:bg-surface-cool"
+        role="menuitem"
+        onClick={() => {
+          onClose(false);
+          onCancelAll();
+        }}
+        className="flex h-[35px] w-full items-center justify-center rounded-lg text-13 font-medium text-white outline-none transition-colors hover:bg-white/15 focus-visible:bg-white/15 active:bg-black/10"
       >
-        <span aria-hidden>⋯</span>
+        Cancel all upcoming calls
       </button>
-      <Menu state={menu} label="Call actions" tone="danger" widthClass="w-[200px]">
-        <MenuItem onSelect={onCancelAll}>
-          <span className="block text-center">Cancel all upcoming calls</span>
-        </MenuItem>
-      </Menu>
-    </>
+    </div>
   );
 }

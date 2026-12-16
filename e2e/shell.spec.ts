@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import pg from "pg";
 import { databaseUrl } from "./support/env.ts";
-import { closeTestDb, completeProfile, signUpCreator } from "./support/test-account.ts";
+import { closeTestDb, completeProfile, jumpToDemoState, signUpCreator } from "./support/test-account.ts";
 
 test.afterAll(closeTestDb);
 
@@ -88,9 +88,7 @@ test("the README demo links move only the caller's call", async ({ page, browser
   const other = await signUpCreator(otherContext.request);
   const otherBefore = await kabirStartsInMinutes(other.id);
 
-  const response = await page.request.get("/demo/c50", { maxRedirects: 0 });
-  expect(response.status()).toBe(307);
-  expect(response.headers().location).toMatch(/\/bookings$/);
+  await jumpToDemoState(page.request, "c50");
   expect(await kabirStartsInMinutes(creator.id)).toBeCloseTo(-2, 0);
   expect(await kabirStartsInMinutes(other.id)).toBeCloseTo(otherBefore, 0);
   await otherContext.close();

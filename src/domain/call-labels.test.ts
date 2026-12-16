@@ -13,6 +13,7 @@ import {
   nextCallMetaLabel,
   opensAtLabel,
   slotConflictLabel,
+  slotTakenLabel,
   upcomingMetaLabel,
   whenLabel,
 } from "./call-labels";
@@ -95,3 +96,26 @@ describe("fan labels", () => {
     expect(slotConflictLabel(2, "panel")).toBe("2 other requests for this time — the first one you accept gets the slot");
   });
 });
+
+describe("slotTakenLabel", () => {
+  const morning = new Date("2026-10-08T03:00:00Z");
+  it("names the booked call that holds the time, and the break when there is one", () => {
+    expect(slotTakenLabel({ bookedWith: "Isha Verma", bookedAt: fourPm, breakMinutes: 15 }, morning, IST)).toBe(
+      "It clashes with your 4:00 PM call with Isha today, counting your 15 min break.",
+    );
+    expect(slotTakenLabel({ bookedWith: "Isha Verma", bookedAt: fourPm, breakMinutes: 0 }, morning, IST)).toBe(
+      "It clashes with your 4:00 PM call with Isha today.",
+    );
+  });
+  it("says tomorrow, or the date further out", () => {
+    const dayBefore = new Date("2026-10-07T03:00:00Z");
+    const weekBefore = new Date("2026-10-01T03:00:00Z");
+    expect(slotTakenLabel({ bookedWith: "Dev", bookedAt: fourPm, breakMinutes: 0 }, dayBefore, IST)).toBe(
+      "It clashes with your 4:00 PM call with Dev tomorrow.",
+    );
+    expect(slotTakenLabel({ bookedWith: "Dev", bookedAt: fourPm, breakMinutes: 0 }, weekBefore, IST)).toBe(
+      "It clashes with your 4:00 PM call with Dev on Thu, Oct 8.",
+    );
+  });
+});
+

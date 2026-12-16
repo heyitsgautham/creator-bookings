@@ -6,29 +6,20 @@ import { moveFocus, Popover, type Placement, type PopoverState } from "./popover
 
 const ITEM_SELECTOR = '[role="menuitem"]:not([aria-disabled="true"])';
 
-/* "default" is the white menu; "danger" is C49, where the whole menu is the red destructive action. */
-const SURFACE = {
-  default: "border border-line bg-white shadow-popover",
-  danger: "border border-line bg-danger shadow-popover",
-} as const;
-
-type MenuTone = keyof typeof SURFACE;
-
-const MenuContext = createContext<{ close: () => void; tone: MenuTone } | null>(null);
+const MenuContext = createContext<{ close: () => void } | null>(null);
 
 type MenuProps = {
   state: PopoverState;
   label: string;
   placement?: Placement;
   offset?: number;
-  tone?: MenuTone;
   /** Tailwind width class for the panel, such as w-[200px]. */
   widthClass?: string;
   children: ReactNode;
 };
 
 /** A menu of actions: arrow keys move, Enter picks, Escape or Tab closes and focus returns to the trigger. */
-export function Menu({ state, label, placement = "bottom-end", offset, tone = "default", widthClass = "w-[200px]", children }: MenuProps) {
+export function Menu({ state, label, placement = "bottom-end", offset, widthClass = "w-[200px]", children }: MenuProps) {
   return (
     <Popover
       state={state}
@@ -46,9 +37,9 @@ export function Menu({ state, label, placement = "bottom-end", offset, tone = "d
           }
           if (moveFocus(event.currentTarget, ITEM_SELECTOR, event.key)) event.preventDefault();
         }}
-        className={cx("flex flex-col gap-0.5 rounded-xl p-1.5", SURFACE[tone], widthClass)}
+        className={cx("flex flex-col gap-0.5 rounded-xl border border-line bg-white p-1.5 shadow-popover", widthClass)}
       >
-        <MenuContext value={{ close: state.close, tone }}>{children}</MenuContext>
+        <MenuContext value={{ close: state.close }}>{children}</MenuContext>
       </div>
     </Popover>
   );
@@ -67,7 +58,6 @@ type MenuItemProps = {
 export function MenuItem({ onSelect, icon, hint, destructive = false, disabled = false, children }: MenuItemProps) {
   const menu = use(MenuContext);
   if (!menu) throw new Error("MenuItem must sit inside a Menu");
-  const onDanger = menu.tone === "danger";
   return (
     <button
       type="button"
@@ -81,11 +71,9 @@ export function MenuItem({ onSelect, icon, hint, destructive = false, disabled =
       }}
       className={cx(
         "flex min-h-[35px] w-full items-center gap-2.5 rounded-lg px-2.5 py-[9px] text-left text-13 font-medium outline-none transition-colors",
-        onDanger
-          ? "text-white hover:bg-white/15 focus-visible:bg-white/15"
-          : destructive
-            ? "text-danger-strong hover:bg-danger-wash focus-visible:bg-danger-wash"
-            : "text-ink-soft hover:bg-surface-cool focus-visible:bg-surface-cool",
+        destructive
+          ? "text-danger-strong hover:bg-danger-wash focus-visible:bg-danger-wash"
+          : "text-ink-soft hover:bg-surface-cool focus-visible:bg-surface-cool",
         disabled && "cursor-not-allowed opacity-50",
       )}
     >
