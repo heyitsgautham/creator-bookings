@@ -23,8 +23,15 @@ export async function deliver(message: OutboxMessage): Promise<DeliveryResult> {
   const env = serverEnv();
   let emailed = false;
   if (message.kind === "password-reset" && env.mail.enabled) {
-    await sendResetEmail(message, env.mail);
-    emailed = true;
+    // A refused email (Resend rejects reserved domains like example.com) must not cost the demo link.
+    // With demo delivery off the error propagates, because then email is the only channel.
+    try {
+      await sendResetEmail(message, env.mail);
+      emailed = true;
+    } catch (error) {
+      if (!env.demoDelivery) throw error;
+      console.error(JSON.stringify({ event: "reset_email_failed", reason: String(error) }));
+    }
   }
 
   if (env.demoDelivery) return { kind: "demo", delivery: demoOf(message) };

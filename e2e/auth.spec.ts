@@ -254,12 +254,27 @@ test("a known phone number lands on Bookings", async ({ page }) => {
   await expect(page).toHaveURL(/\/bookings$/);
 });
 
-test("Google says when it is not configured, and Apple says it is not in the demo", async ({ page }) => {
+// .env.local decides whether the server has a Google client, so the test follows the same switch.
+const googleConfigured = Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
+
+test("Apple says it is not in the demo", async ({ page }) => {
+  await openSignIn(page);
+  await page.getByRole("button", { name: "Sign in with Apple" }).click();
+  await expect(page.getByRole("status")).toHaveText(/Apple sign-in isn't available in this demo\./);
+});
+
+test("Google sends the creator to Google's account chooser when configured", async ({ page }) => {
+  test.skip(!googleConfigured, "this server has no Google client");
+  await openSignIn(page);
+  await page.getByRole("button", { name: "Sign in with Google" }).click();
+  await page.waitForURL(/accounts\.google\.com/);
+});
+
+test("Google says when it is not configured", async ({ page }) => {
+  test.skip(googleConfigured, "this server has a Google client");
   await openSignIn(page);
   await page.getByRole("button", { name: "Sign in with Google" }).click();
   await expect(page.getByRole("status")).toHaveText(/Google sign-in isn't configured on this deployment\./);
-  await page.getByRole("button", { name: "Sign in with Apple" }).click();
-  await expect(page.getByRole("status")).toHaveText(/Apple sign-in isn't available in this demo\./);
 });
 
 test("signed-in visitors skip the sign-in card", async ({ page }) => {
