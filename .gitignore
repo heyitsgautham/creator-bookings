@@ -43,6 +43,9 @@ next-env.d.ts
 # local working notes, never published
 /out/
 
+# Figma frames from `pnpm visual:fetch`, never committed
+/figma-frames/
+
 # playwright
 /test-results/
 /playwright-report/

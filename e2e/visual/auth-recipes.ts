@@ -222,13 +222,13 @@ export const AUTH_RECIPES = {
     await page.locator('input[type="file"]').setInputFiles(oversizedPng());
     await page.getByText("This file is too large.").waitFor();
   }),
-  "3f-profile-completion-creator-upload-error-invalid-file--1-1704": ready(1, "Continue without a photo.", async (page) => {
+  "3f-profile-completion-creator-upload-error-invalid-file--1-1704": ready(0.5, "Continue without a photo.", async (page) => {
     await fillProfile(page);
     await page.getByRole("button", { name: "Continue" }).click();
     await page.getByText("A profile photo is required").waitFor();
   }),
   "3f-profile-completion-creator-crop-photo-upload-failed--1-1728": ready(
-    1,
+    0.75,
     "The upload request really fails. The Figma shrinks the avatar behind this dialog to 64 px; the build keeps 90 px.",
     async (page) => {
       await openCrop(page);
@@ -238,7 +238,7 @@ export const AUTH_RECIPES = {
     },
   ),
   "3f-profile-completion-creator-crop-photo-after-upload--1-2506": ready(
-    2,
+    0.6,
     "The Figma's photo in the cropper at zoom 1; its slider knob sits a quarter along, the build's starts at the left.",
     async (page) => {
       await openCrop(page);
@@ -250,7 +250,7 @@ export const AUTH_RECIPES = {
     await page.getByRole("button", { name: "Replace Photo" }).waitFor();
   }),
   "3g-your-website-preview-customize-new--1-1909": ready(
-    2,
+    1.8,
     "The preview shows the creator's own name and photo where the Figma shows its sample creator.",
     async (page) => {
       const creator = await signUpCreator(page.request, uniqueEmail("website"));

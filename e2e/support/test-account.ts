@@ -4,6 +4,7 @@ import type { APIRequestContext } from "@playwright/test";
 import pg from "pg";
 import * as z from "zod";
 import { BASE_URL, databaseUrl } from "./env.ts";
+import { assertTestEmail, HARNESS_CLIENTS, isTestUser } from "./test-owned.ts";
 
 export type TestCreator = { id: string; email: string; password: string };
 export type TestProfile = { firstName: string; lastName: string; username: string };
@@ -31,12 +32,14 @@ export function uniqueEmail(label = "creator"): string {
 /**
  * Signs a fresh creator up through the real better-auth endpoint, which also runs the sign-up seed.
  * The request context keeps the session cookie, so a page from the same browser context is signed in.
- * An email that already exists is deleted first, with everything it owns, so recipes can reuse one address.
- * The sign-up rate limit (5 a minute per IP) is reset first too, since a suite signs up more often than a person.
+ * An email that already exists is deleted first, with everything it owns, so recipes can reuse one address;
+ * only test addresses are allowed. The harness's own sign-up rate limit (5 a minute per IP) is reset first too,
+ * since a suite signs up more often than a person.
  */
 export async function signUpCreator(request: APIRequestContext, email = uniqueEmail()): Promise<TestCreator> {
+  assertTestEmail(email);
   await db().query('delete from "user" where email = $1', [email]);
-  await db().query("delete from rate_limit where key like '%|/sign-up/email'");
+  await db().query("delete from rate_limit where key = any($1::text[])", [HARNESS_CLIENTS.map((client) => `${client}|/sign-up/email`)]);
   const response = await request.post(`${BASE_URL}/api/auth/sign-up/email`, {
     data: { email, password: PASSWORD, name: "" },
     headers: { Origin: BASE_URL },
@@ -47,13 +50,27 @@ export async function signUpCreator(request: APIRequestContext, email = uniqueEm
 }
 
 /**
+ * Frees a username for a fixture by deleting the profile that holds it, other than `keep`'s own. Only a test
+ * account's profile is deleted; a username a real creator holds stops the run instead.
+ */
+export async function freeUsername(username: string, keep: string | null): Promise<void> {
+  await db().query(
+    `delete from profile p using "user" u
+     where p.creator_id = u.id and p.username = $1 and p.creator_id is distinct from $2 and ${isTestUser("u")}`,
+    [username, keep],
+  );
+  const held = await db().query("select 1 from profile where username = $1 and creator_id is distinct from $2", [username, keep]);
+  if (held.rowCount) throw new Error(`Username ${username} belongs to an account the harness did not make; refusing to free it.`);
+}
+
+/**
  * Finishes profile completion with a fixture photo, straight in the database. Screens before Bookings have
  * their own recipes; this shortcut only gets a dashboard recipe past onboarding. A username another test
  * creator holds is released first.
  */
 export async function completeProfile(creator: TestCreator, profile: TestProfile): Promise<void> {
   const avatar = await readFile(AVATAR_FIXTURE);
-  await db().query("delete from profile where username = $1 and creator_id <> $2", [profile.username, creator.id]);
+  await freeUsername(profile.username, creator.id);
   await db().query(
     `insert into profile (creator_id, first_name, last_name, username, avatar_webp)
      values ($1, $2, $3, $4, $5)
@@ -63,8 +80,18 @@ export async function completeProfile(creator: TestCreator, profile: TestProfile
   );
 }
 
-/** Moves the creator's seeded Kabir call through the real demo route, as the README links do. */
+/**
+ * Moves the creator's seeded Kabir call through the README demo link: it opens /demo/<state>, then submits its
+ * confirm form the way a browser without JavaScript does, as a multipart POST naming the form's server action.
+ */
 export async function jumpToDemoState(request: APIRequestContext, state: "c1" | "c48" | "c50"): Promise<void> {
-  const response = await request.get(`${BASE_URL}/demo/${state}`, { maxRedirects: 0 });
-  if (response.status() !== 307) throw new Error(`Demo state ${state} answered ${response.status()}`);
+  const html = await (await request.get(`${BASE_URL}/demo/${state}`)).text();
+  const actionField = /name="(\$ACTION_ID_[0-9a-f]+)"/.exec(html)?.[1];
+  if (!actionField) throw new Error(`Demo state ${state} has no confirm form`);
+  const response = await request.post(`${BASE_URL}/demo/${state}`, {
+    multipart: { [actionField]: "", state },
+    headers: { Origin: BASE_URL },
+    maxRedirects: 0,
+  });
+  if (response.status() !== 303) throw new Error(`Demo state ${state} answered ${response.status()}`);
 }

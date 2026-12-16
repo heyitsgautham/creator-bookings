@@ -2,11 +2,14 @@ import { fileURLToPath } from "node:url";
 import type { Page } from "@playwright/test";
 import pg from "pg";
 import { databaseUrl } from "./env.ts";
-import { signUpCreator, type TestCreator } from "./test-account.ts";
+import { freeUsername, signUpCreator, type TestCreator } from "./test-account.ts";
+import { assertTestEmail, HARNESS_CLIENTS } from "./test-owned.ts";
 
 /** The Figma's phone number on 3a via phone and 3e. */
 export const FIGMA_PHONE = "+91 98765 43210";
-const FIGMA_PHONE_E164 = "+919876543210";
+export const FIGMA_PHONE_E164 = "+919876543210";
+/** The address better-auth holds for the Figma phone's account, under the reserved .invalid domain. */
+export const FIGMA_PHONE_PLACEHOLDER = "919876543210@phone.creators.invalid";
 
 /** Runs one statement on its own connection and returns its rows, for fixtures and assertions. */
 export async function dbRows<Row extends pg.QueryResultRow>(sql: string, values: unknown[] = []): Promise<Row[]> {
@@ -24,22 +27,34 @@ async function query(sql: string, values: unknown[] = []): Promise<void> {
 }
 
 /**
- * Clears the auth rate limits and the Figma phone's code history, since a suite signs in, asks for codes and
- * fails passwords far more often than one person would in a minute.
+ * Clears the rate limits the harness's own requests built up, and the Figma phone's code history, since a suite
+ * signs in, asks for codes and fails passwords far more often than one person would in a minute.
  */
 export async function resetAuthLimits(): Promise<void> {
-  await query("delete from rate_limit");
+  await query("delete from rate_limit where split_part(key, '|', 1) = any($1::text[])", [HARNESS_CLIENTS]);
   await query("delete from phone_otp where phone = $1", [FIGMA_PHONE_E164]);
 }
 
 /** Removes an account and everything it owns, so a recipe can treat the address as new. */
 export async function deleteAccount(email: string): Promise<void> {
+  assertTestEmail(email);
   await query('delete from "user" where email = $1', [email]);
 }
 
-/** Removes the account a phone number signed up with, so its next code signs up a new creator. */
+/** Removes the account a phone number signed up with, and any account holding its address, so its next code signs up a new creator. */
 export async function deletePhoneAccount(): Promise<void> {
-  await query('delete from "user" where phone_number = $1', [FIGMA_PHONE_E164]);
+  await query('delete from "user" where phone_number = $1 or email = $2', [FIGMA_PHONE_E164, FIGMA_PHONE_PLACEHOLDER]);
+}
+
+/** An account made before email sign-up refused the phone domain, holding the Figma phone's address. */
+export async function squatPhonePlaceholder(): Promise<void> {
+  await deletePhoneAccount();
+  await query(`insert into "user" (id, name, email) values ('squatter-' || md5(random()::text), '', $1)`, [FIGMA_PHONE_PLACEHOLDER]);
+}
+
+/** Ends the browser's session but keeps the browser, as signing out does: its other cookies stay. */
+export async function endSession(page: Page): Promise<void> {
+  await page.context().clearCookies({ name: /^(__Secure-)?better-auth\.session/ });
 }
 
 /** An account that exists but is signed out in this page's browser, for the 3b frames. */
@@ -63,7 +78,7 @@ export async function blurActive(page: Page): Promise<void> {
 
 /** Frees a username another test creator may hold, so profile completion can claim it. */
 export async function releaseUsername(username: string): Promise<void> {
-  await query("delete from profile where username = $1", [username]);
+  await freeUsername(username, null);
 }
 
 /** The photo the Figma crops on 3f, a 459 × 871 PNG. */

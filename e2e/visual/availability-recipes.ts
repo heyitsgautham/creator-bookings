@@ -5,24 +5,27 @@ import type { Recipe } from "./recipes.ts";
 /*
  * Every availability frame renders the tabbed page from C41 and C42, so C5 to C40b, which draw a plain
  * "Availability" title with no tab row, sit 70 px lower than drawn below the header. Fixed test identity:
- * one email and username for all of these recipes, so other builders' recipes never release them.
+ * one email and username for all of these recipes, so other builders' recipes never release them. The
+ * username is the one the frames' booking pill shows, creator.link/aisha.
  */
-const IDENTITY = { email: "aanya.availability@example.com", username: "aanya.k" };
+const IDENTITY = { email: "aanya.availability@example.com", username: "aisha" };
 
 const saved = (page: Page) => openAvailability(page, { ...IDENTITY, saved: true });
+/* C25 to C27 draw Save enabled before anything changed, which is the state of a creator's first setup. */
+const firstSetup = (page: Page) => openAvailability(page, { ...IDENTITY, saved: false });
 
 export const AVAILABILITY_RECIPES = {
   "c5-calls-availability-pricing-availability-tab--3-6514": {
     status: "ready",
-    maxMismatchPercent: 4.8,
-    why: "Tab row from C41 moves everything below the header 70 px down; with that shift removed about 1.6% differs, mostly glyph edges, the creator’s own URL in the pill, and the Barter status line wrapping instead of running past the card.",
+    maxMismatchPercent: 4.6,
+    why: "Tab row from C41 moves everything below the header 70 px down; with that shift removed about 1.3% differs: glyph edges, the “& pricing” title, the creator’s own avatar and name, and the Barter status line wrapping instead of running past the card.",
     drive: async ({ page }) => {
       await saved(page);
     },
   },
   "c25-availability-add-hours-inline-edit--3-6140": {
     status: "ready",
-    maxMismatchPercent: 4.6,
+    maxMismatchPercent: 4.4,
     why: "Tab row shift as in C5; C25 also draws an older sidebar and no Barter card.",
     drive: async ({ page }) => {
       await saved(page);
@@ -32,16 +35,16 @@ export const AVAILABILITY_RECIPES = {
   },
   "c26-availability-copy-hours-popover--3-5893": {
     status: "ready",
-    maxMismatchPercent: 5.8,
+    maxMismatchPercent: 5.3,
     why: "Tab row shift as in C5; C26 also draws an older sidebar and no Barter card.",
     drive: async ({ page }) => {
-      await saved(page);
+      await firstSetup(page);
       await page.getByRole("button", { name: "Copy Monday’s hours" }).click();
     },
   },
   "c26b-availability-copy-again-days-already-match--3-6744": {
     status: "ready",
-    maxMismatchPercent: 5.5,
+    maxMismatchPercent: 5.3,
     why: "Tab row shift as in C5; C26b also draws an older sidebar, no Barter card, and “Reset” for “Reset to recommended”.",
     drive: async ({ page }) => {
       await saved(page);
@@ -52,10 +55,10 @@ export const AVAILABILITY_RECIPES = {
   },
   "c27-availability-add-unavailable-days-modal--3-7970": {
     status: "ready",
-    maxMismatchPercent: 4.5,
+    maxMismatchPercent: 2.85,
     why: "Dates follow today, so the month grid, the picked days and the booked calls differ from October 2026; the modal itself matches.",
     drive: async ({ page }) => {
-      await saved(page);
+      await firstSetup(page);
       await page.getByRole("button", { name: "Add unavailable days" }).click();
       await pickCalendarDay(page, 2);
       await pickCalendarDay(page, 5);
@@ -66,7 +69,7 @@ export const AVAILABILITY_RECIPES = {
   },
   "c40-availability-save-saving--3-7002": {
     status: "ready",
-    maxMismatchPercent: 4.6,
+    maxMismatchPercent: 4.4,
     why: "Tab row shift as in C5; C40 draws an older sidebar and no Barter card. The save request is held so the button stays on Saving.",
     drive: async ({ page }) => {
       await saved(page);
@@ -81,8 +84,8 @@ export const AVAILABILITY_RECIPES = {
   },
   "c40b-availability-save-changes-saved-toast--3-7215": {
     status: "ready",
-    maxMismatchPercent: 4.8,
-    why: "Tab row shift as in C5; C40b also leaves out the booking-link pill and the Barter card.",
+    maxMismatchPercent: 4.4,
+    why: "Tab row shift as in C5; C40b also leaves out the Barter card. The booking pill steps aside while the toast shows, as drawn.",
     drive: async ({ page }) => {
       await saved(page);
       await editWednesdayAndThursday(page);
@@ -92,7 +95,7 @@ export const AVAILABILITY_RECIPES = {
   },
   "c41-availability-unsaved-changes-modal--3-7424": {
     status: "ready",
-    maxMismatchPercent: 1.6,
+    maxMismatchPercent: 1.3,
     why: "Same layout as drawn; C41 has no Barter card in the right column, and the page keeps the one C5 draws.",
     drive: async ({ page }) => {
       await saved(page);
@@ -103,7 +106,7 @@ export const AVAILABILITY_RECIPES = {
   },
   "c42-availability-switching-tab-with-unsaved-changes-modal--3-7660": {
     status: "ready",
-    maxMismatchPercent: 1.6,
+    maxMismatchPercent: 1.3,
     why: "Same layout as drawn; C42 has no Barter card in the right column, and the page keeps the one C5 draws.",
     drive: async ({ page }) => {
       await saved(page);

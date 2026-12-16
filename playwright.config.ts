@@ -1,9 +1,12 @@
 import { defineConfig, devices } from "@playwright/test";
-import { BASE_URL } from "./e2e/support/env.ts";
+import { BASE_URL, refuseSharedDatabase } from "./e2e/support/env.ts";
+
+refuseSharedDatabase();
 
 /**
  * End-to-end specs in e2e/. They run against BASE_URL (default: BETTER_AUTH_URL from .env.local) and start
- * `pnpm dev` there when nothing is listening. Specs share one database, so they run one at a time.
+ * `pnpm dev` there when nothing is listening. Specs share one database, so they run one at a time, and only
+ * against a local one unless E2E_ALLOW_REMOTE_DB=1.
  */
 export default defineConfig({
   testDir: "./e2e",

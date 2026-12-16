@@ -1,32 +1,33 @@
 /**
- * Screenshots each ready recipe at 1440 wide and diffs it against the Figma frame.
+ * Screenshots each recipe at 1440 wide and diffs it against the Figma frame.
  *
- *   pnpm visual            every ready recipe
+ *   pnpm visual            every recipe
  *   pnpm visual c51        recipes whose frame name contains "c51"
  *
  * Frames up to 1024 px tall render at their own height. Taller frames render at a 1024 px viewport and are
  * captured full page, which is how the Figma draws a 1024 px sidebar beside a longer page. Output goes to
- * out/visual/<slug>/{actual,diff}.png and out/visual/summary.json. Set TRUTH_DIR to read frames elsewhere
- * and BASE_URL to test another server. Exits non-zero when a recipe fails or passes its mismatch budget.
+ * out/visual/<slug>/{actual,diff}.png and out/visual/summary.json. Frames come from figma-frames/, which
+ * `pnpm visual:fetch` fills from the Figma file; set TRUTH_DIR to read them elsewhere and BASE_URL to test another
+ * server. Exits non-zero when a recipe fails or passes its mismatch budget.
  */
+import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { chromium, type Browser } from "@playwright/test";
 import pixelmatch from "pixelmatch";
 import { PNG } from "pngjs";
-import { BASE_URL } from "../e2e/support/env.ts";
+import { BASE_URL, refuseSharedDatabase } from "../e2e/support/env.ts";
 import { closeTestDb } from "../e2e/support/test-account.ts";
 import { RECIPES, type Recipe } from "../e2e/visual/recipes.ts";
+import { FRAMES_DIR as TRUTH_DIR } from "./visual-frames.ts";
 
 const ROOT = resolve(import.meta.dirname, "..");
-const TRUTH_DIR = resolve(ROOT, process.env.TRUTH_DIR ?? "../creator-bookings-truth/frames");
 const OUT_DIR = join(ROOT, "out/visual");
 const VIEWPORT_WIDTH = 1440;
 const MAX_VIEWPORT_HEIGHT = 1024;
 
 type Result =
   | { status: "compared"; mismatchPercent: number; maxMismatchPercent: number; pass: boolean }
-  | { status: "todo"; owner: string }
   | { status: "error"; message: string };
 
 /**
@@ -40,7 +41,7 @@ function fitTo(image: PNG, width: number, height: number): PNG {
   return fitted;
 }
 
-async function compare(browser: Browser, slug: string, recipe: Extract<Recipe, { status: "ready" }>): Promise<Result> {
+async function compare(browser: Browser, slug: string, recipe: Recipe): Promise<Result> {
   const truth = PNG.sync.read(await readFile(join(TRUTH_DIR, `${slug}.png`)));
   const context = await browser.newContext({
     baseURL: BASE_URL,
@@ -79,10 +80,16 @@ async function compare(browser: Browser, slug: string, recipe: Extract<Recipe, {
 }
 
 async function main(): Promise<number> {
+  refuseSharedDatabase();
   const filter = process.argv[2] ?? "";
   const selected = Object.entries(RECIPES).filter(([slug]) => slug.includes(filter));
   if (selected.length === 0) {
     process.stderr.write(`No frame name contains "${filter}".\n`);
+    return 1;
+  }
+  const missing = selected.filter(([slug]) => !existsSync(join(TRUTH_DIR, `${slug}.png`))).map(([slug]) => slug);
+  if (missing.length > 0) {
+    process.stderr.write(`${missing.length} frames are missing from ${TRUTH_DIR}. Run FIGMA_TOKEN=<token> pnpm visual:fetch first.\n`);
     return 1;
   }
 
@@ -90,10 +97,6 @@ async function main(): Promise<number> {
   const results: Record<string, Result> = {};
   try {
     for (const [slug, recipe] of selected) {
-      if (recipe.status === "todo") {
-        results[slug] = { status: "todo", owner: recipe.owner };
-        continue;
-      }
       try {
         results[slug] = await compare(browser, slug, recipe);
       } catch (error) {
@@ -103,7 +106,7 @@ async function main(): Promise<number> {
       process.stdout.write(
         result.status === "compared"
           ? `${result.pass ? "pass" : "FAIL"}  ${result.mismatchPercent.toFixed(3)}% (max ${result.maxMismatchPercent}%)  ${slug}\n`
-          : `ERROR ${slug}: ${result.status === "error" ? result.message : ""}\n`,
+          : `ERROR ${slug}: ${result.message}\n`,
       );
     }
   } finally {
@@ -118,9 +121,8 @@ async function main(): Promise<number> {
   );
 
   const values = Object.values(results);
-  const todo = values.filter((result) => result.status === "todo").length;
-  const failed = values.filter((result) => result.status === "error" || (result.status === "compared" && !result.pass)).length;
-  process.stdout.write(`${values.length - todo} compared, ${failed} failed, ${todo} todo. Summary: out/visual/summary.json\n`);
+  const failed = values.filter((result) => result.status === "error" || !result.pass).length;
+  process.stdout.write(`${values.length} compared, ${failed} failed. Summary: out/visual/summary.json\n`);
   return failed === 0 ? 0 : 1;
 }
 

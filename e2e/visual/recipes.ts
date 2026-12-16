@@ -6,13 +6,10 @@ import { BOOKINGS_RECIPES } from "./bookings-recipes.ts";
 export type RecipeContext = { page: Page };
 
 /**
- * How to drive the app into one Figma frame's state. "ready" recipes are screenshotted and diffed by
- * scripts/visual-diff.ts; a recipe passes while its mismatch stays at or under maxMismatchPercent.
- * "todo" recipes name the feature that owns the screen and are skipped until it lands.
+ * How to drive the app into one Figma frame's state. scripts/visual-diff.ts screenshots and diffs every recipe;
+ * a recipe passes while its mismatch stays at or under maxMismatchPercent.
  */
-export type Recipe =
-  | { status: "ready"; maxMismatchPercent: number; why: string; drive: (context: RecipeContext) => Promise<void> }
-  | { status: "todo"; owner: "auth" | "onboarding" | "bookings" };
+export type Recipe = { status: "ready"; maxMismatchPercent: number; why: string; drive: (context: RecipeContext) => Promise<void> };
 
 /** Keyed by the frame's file name in the truth folder, without .png. */
 export const RECIPES: Record<string, Recipe> = {

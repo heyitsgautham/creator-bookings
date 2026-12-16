@@ -109,3 +109,28 @@ export async function seededCallId(creatorId: string, seedKey: string): Promise<
   if (!row) throw new Error(`No seeded call ${seedKey} for ${creatorId}`);
   return row.id;
 }
+
+/** The status of the creator's call with a fan, for calls the seed did not create, such as test requests. */
+export async function callStatusByFan(creatorId: string, fanName: string): Promise<SeededCall["status"]> {
+  const rows = await query<{ status: SeededCall["status"] }>(
+    "select status from call where creator_id = $1 and fan_name = $2",
+    [creatorId, fanName],
+  );
+  const row = rows[0];
+  if (!row || rows.length > 1) throw new Error(`Expected one call with ${fanName} for ${creatorId}, found ${rows.length}`);
+  return row.status;
+}
+
+/**
+ * Sends test requests from the Pricing tab, as a creator would. Each lands in the creator's next open slot, so
+ * two in a row ask for the same time, which is the "1 other request for this time" case.
+ */
+export async function sendTestRequests(page: Page, count: number): Promise<void> {
+  await page.goto("/bookings/availability?tab=pricing");
+  for (let sent = 0; sent < count; sent += 1) {
+    const answered = page.waitForResponse((response) => response.request().method() === "POST");
+    await page.getByRole("button", { name: "Send test request" }).click();
+    await answered;
+    await page.getByRole("status").getByText("Test request sent").waitFor();
+  }
+}
