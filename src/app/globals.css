@@ -1,26 +1,315 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/*
+ * Design tokens, taken from the Figma specs in creator-bookings-truth/specs.
+ * Tailwind's default palette and type scale are cleared so only these values exist.
+ * Hover, pressed and focus shades are the only additions, for states the Figma does not draw.
+ */
+@theme {
+  --color-*: initial;
+  --text-*: initial;
+
+  /* Ink, darkest to lightest */
+  --color-white: #ffffff;
+  --color-black: #000000;
+  --color-ink: #18171d;
+  --color-ink-soft: #353241;
+  --color-ink-muted: #5f5f69;
+  --color-ink-subtle: #6c6c77;
+  --color-ink-faint: #8a8a96;
+  --color-ink-ghost: #a09fa8;
+  --color-ink-disabled: #a6a6ad;
+  --color-ink-dim: #bebdc4;
+  --color-ink-hint: #73737a;
+  --color-ink-field: #17171c;
+
+  /* Strokes */
+  --color-line: #e2e0e6;
+  --color-line-strong: #c8c7d0;
+  --color-line-warm: #e6e3de;
+  --color-line-sand: #d8d5cf;
+  --color-line-soft: #ededed;
+  /* The sidebar's two inside strokes, #f0eeeb under #000000 at 20%, flattened. */
+  --color-sidebar-edge: #c0bebc;
+
+  /* Surfaces */
+  --color-surface-cool: #f5f6f9;
+  --color-surface-warm: #fafaf8;
+  --color-surface-sand: #f3f2f0;
+  --color-surface-stone: #f1f0ec;
+  --color-surface-mist: #f0eeeb;
+  --color-surface-chip: #f2f2f5;
+  --color-surface-stat: #f5f5f5;
+  --color-surface-stat-icon: #e5deeb;
+  --color-surface-disabled: #e5e5e8;
+  /* The disabled "Save availability" button on C5 and C40b */
+  --color-surface-disabled-warm: #eceae7;
+  --color-avatar: #2b2b2b;
+
+  /* The dark next-call card */
+  --color-night-raised: #2e2d34;
+  --color-night-text: #c8c7d0;
+  /* The C0 intro hero: its eyebrow and its small print */
+  --color-night-eyebrow: #aaa8b4;
+  --color-night-muted: #9695a0;
+
+  /* Status */
+  --color-amber: #b06810;
+  --color-amber-wash: #fff4e5;
+  --color-gold: #ffd98c;
+  --color-danger: #e5484d;
+  --color-danger-strong: #d94848;
+  --color-danger-strong-hover: #c73d3d;
+  --color-danger-strong-pressed: #b33535;
+  --color-danger-text: #be2828;
+  --color-danger-wash: #ffebeb;
+  --color-error: #db332e;
+  --color-success: #2e9260;
+  --color-success-bright: #1a9e58;
+  --color-success-wash: #eafaf0;
+  --color-trend: #339933;
+  --color-stat-label: #757575;
+  --color-stat-muted: #929292;
+  --color-stat-icon: #613584;
+
+  /* Brand accent, from PRO-002 and 3g */
+  --color-purple: #592eff;
+  --color-purple-hover: #4b22f0;
+  --color-purple-pressed: #3f1bd4;
+
+  /* The lo-fi landing page and the empty photo placeholder on 3f */
+  --color-lofi-paper: #fafafa;
+  --color-lofi-logo: #bfbfbf;
+  --color-lofi-block: #d9d9d9;
+  --color-lofi-rule: #b3b3b3;
+  --color-lofi-hint: #8c8c8c;
+  --color-lofi-icon: #808080;
+  --color-lofi-muted: #737373;
+  --color-lofi-button: #4d4d4d;
+  --color-lofi-heading: #333333;
+  --color-lofi-dark: #1e1e1e;
+  --color-lofi-ink: #000100;
+  --color-photo-error: #9c2226;
+
+  /* The website preview on 3g: browser chrome and the sample site's placeholders and badges */
+  --color-browser-dot: #d1d1d1;
+  --color-site-media: #d0cecb;
+  --color-site-video: #242429;
+  --color-site-night: #1f192f;
+  --color-site-live: #ff6666;
+  --color-site-new: #e6ecff;
+  --color-site-new-text: #3753ca;
+  --color-site-locked: #fce9e9;
+  --color-site-locked-text: #9c2227;
+  --color-site-members: #fcf2e0;
+  --color-site-members-text: #8a5b0a;
+
+  /* Type: Figma sizes with their line heights */
+  --text-10: 10px;
+  --text-10--line-height: 13px;
+  --text-11: 11px;
+  --text-11--line-height: 14.3px;
+  --text-12: 12px;
+  --text-12--line-height: 15.6px;
+  --text-13: 13px;
+  --text-13--line-height: 16.9px;
+  --text-14: 14px;
+  --text-14--line-height: 18.2px;
+  --text-15: 15px;
+  --text-15--line-height: 19.5px;
+  --text-16: 16px;
+  --text-16--line-height: 24px;
+  --text-18: 18px;
+  --text-18--line-height: 23.4px;
+  --text-19: 19px;
+  --text-19--line-height: 24.7px;
+  --text-20: 20px;
+  --text-20--line-height: 28px;
+  --text-24: 24px;
+  --text-24--line-height: 31.2px;
+  --text-28: 28px;
+  --text-28--line-height: 33.9px;
+
+  --tracking-caps: 0.6px;
+  --tracking-date: 0.5px;
+  --tracking-eyebrow: 0.4px;
+  --tracking-avatar: 0.12px;
+
+  /* Radii beyond Tailwind's defaults, which already match sm 4, md 6, lg 8, xl 12, 2xl 16, 3xl 24 */
+  --radius-checkbox: 5px;
+  --radius-tab: 9px;
+  --radius-button: 10px;
+  --radius-card: 14px;
+  --radius-dialog: 18px;
+  --radius-photo: 20px;
+
+  --shadow-card: 0 4px 12px rgb(0 0 0 / 0.08);
+  --shadow-raised: 0 4px 16px rgb(0 0 0 / 0.06);
+  --shadow-popover: 0 8px 24px rgb(0 0 0 / 0.14);
+  --shadow-popover-strong: 0 8px 24px rgb(0 0 0 / 0.16);
+  --shadow-dialog: 0 8px 24px rgb(0 0 0 / 0.2);
+  --shadow-toast: 0 8px 24px rgb(0 0 0 / 0.25);
+  --shadow-panel: -8px 0 32px rgb(0 0 0 / 0.16);
+  --shadow-notification: 0 12px 32px rgb(0 0 0 / 0.18);
+  --shadow-photo: 0 12px 40px rgb(0 0 0 / 0.25);
+  --shadow-knob: 0 1px 3px rgb(0 0 0 / 0.15);
+  --shadow-browser: 0 8px 24px rgb(0 0 0 / 0.08);
+
+  /* Motion for undrawn states: quick feedback, overlays under 300 ms, exits faster than entrances */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-quick: cubic-bezier(0.4, 0, 1, 1);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--ff-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-inter: var(--ff-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-manrope: var(--ff-manrope), ui-sans-serif, system-ui, sans-serif;
+  --font-figtree: var(--ff-figtree), ui-sans-serif, system-ui, sans-serif;
+  --font-dm-sans: var(--ff-dm-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-urbanist: var(--ff-urbanist), ui-sans-serif, system-ui, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  html {
+    color-scheme: light;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background: var(--color-white);
+    color: var(--color-ink-soft);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  ::selection {
+    background: rgb(89 46 255 / 0.16);
+    color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-purple);
+    outline-offset: 2px;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  label:has(> input:not(:disabled)) {
+    cursor: pointer;
+  }
+
+  ::placeholder {
+    color: var(--color-ink-subtle);
+    opacity: 1;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Scroll stays with the page while a modal dialog is up. */
+html:has(dialog[open]:modal) {
+  overflow: hidden;
+}
+
+/*
+ * Native dialogs and popovers enter and leave the top layer with a short transition.
+ * data-motion picks the movement; reduced motion keeps only the fade.
+ */
+@layer components {
+  [data-motion] {
+    transition:
+      opacity 220ms var(--ease-out-expo),
+      translate 220ms var(--ease-out-expo),
+      scale 220ms var(--ease-out-expo),
+      overlay 220ms allow-discrete,
+      display 220ms allow-discrete;
+  }
+
+  [data-motion]::backdrop {
+    transition:
+      background-color 220ms var(--ease-out-expo),
+      overlay 220ms allow-discrete,
+      display 220ms allow-discrete;
+  }
+
+  [data-motion]:not([open], :popover-open) {
+    opacity: 0;
+    transition-duration: 140ms;
+    transition-timing-function: var(--ease-in-quick);
+  }
+
+  [data-motion]:not([open])::backdrop {
+    background-color: transparent;
+    transition-duration: 140ms;
+  }
+
+  [data-motion="scale"]:not([open], :popover-open) {
+    scale: 0.98;
+  }
+
+  [data-motion="slide-left"]:not([open]) {
+    translate: 32px 0;
+  }
+
+  [data-motion="slide-right"]:not([open]) {
+    translate: -32px 0;
+  }
+
+  [data-motion="drop"]:not(:popover-open) {
+    translate: 0 -4px;
+  }
+
+  [data-motion="lift"]:not(:popover-open) {
+    translate: 0 4px;
+  }
+
+  @starting-style {
+    [data-motion][open],
+    [data-motion]:popover-open {
+      opacity: 0;
+    }
+
+    [data-motion][open]::backdrop {
+      background-color: transparent;
+    }
+
+    [data-motion="scale"][open] {
+      scale: 0.98;
+    }
+
+    [data-motion="slide-left"][open] {
+      translate: 32px 0;
+    }
+
+    [data-motion="slide-right"][open] {
+      translate: -32px 0;
+    }
+
+    [data-motion="drop"]:popover-open {
+      translate: 0 -4px;
+    }
+
+    [data-motion="lift"]:popover-open {
+      translate: 0 4px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-motion] {
+      translate: none !important;
+      scale: none !important;
+    }
+  }
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+
+@keyframes toast-fade {
+  from {
+    opacity: 0;
+  }
 }
