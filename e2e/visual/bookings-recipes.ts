@@ -26,19 +26,19 @@ export const BOOKINGS_RECIPES: Record<string, Recipe> = {
     await page.getByRole("link", { name: "Set up bookings" }).waitFor();
   }),
   "c1-calls-landing-fans--3-3860": ready(1.5, "C1. Left: dates, clock times and the creator's name come from the seed, relative to today.", (page) => openBookings(page)),
-  "c23-calls-view-details-fan-request-side-panel--3-4092": ready(3.5, "C23's panel matches. Behind the scrim C23 draws Brands/Fans tabs, a brand-call button and right-rail tiles; built as a superset in round 2 they raised the ten-frame sum, so this build keeps C1.", async (page) => {
+  "c23-calls-view-details-fan-request-side-panel--3-4092": ready(3.5, "C23's panel matches. Behind the scrim C23 draws Brands/Fans tabs, a brand-call button and right-rail tiles; built and measured as a superset, they raised the ten-frame sum, so this build keeps C1.", async (page) => {
     await openBookings(page);
     await page.getByRole("button", { name: "View details of Priya Sharma’s request" }).click();
     await page.getByRole("dialog", { name: "Priya Sharma" }).waitFor();
     await page.mouse.move(0, 0);
   }),
-  "c36-calls-decline-fan-modal--3-4641": ready(12.5, "C36's modal matches but sits 4 px above where C36 places it. Behind it C36 draws tabs, a brand-call button and a booking-link card without the stat cards; measured in round 2, they raise the ten-frame sum.", async (page) => {
+  "c36-calls-decline-fan-modal--3-4641": ready(12.5, "C36's modal matches but sits 4 px above where C36 places it. Behind it C36 draws tabs, a brand-call button and a booking-link card without the stat cards; measured, they raise the ten-frame sum.", async (page) => {
     await openBookings(page);
     await page.getByRole("button", { name: "Decline Priya Sharma’s request" }).click();
     await page.getByRole("dialog", { name: "Decline Priya’s request?" }).waitFor();
     await page.mouse.move(0, 0);
   }),
-  "c32-calls-after-decline-priya-refunded--3-4414": ready(10, "Toast matches. C32 also draws three right-rail tiles, the fan's quote and a check on Accept. In round 2 the tiles took C32 from 10.7 to 5.1 but cost C1, C48 and C50 about 8 points each, so C1 is kept.", async (page) => {
+  "c32-calls-after-decline-priya-refunded--3-4414": ready(10, "Toast matches. C32 also draws three right-rail tiles, the fan's quote and a check on Accept. Measured, the tiles took C32 from 10.7 to 5.1 but cost C1, C48 and C50 about 8 points each, so C1 is kept.", async (page) => {
     await openBookings(page);
     await page.getByRole("button", { name: "Decline Priya Sharma’s request" }).click();
     await page.getByRole("button", { name: "Decline request" }).click();

@@ -13,7 +13,7 @@ Live at **https://creator-bookings.vercel.app**
 3. Pick a colour and font for your website, then continue to Bookings.
 4. Bookings opens on the first-time intro.
    Click **Set up bookings**, click **Save availability**, then go back to **Bookings** to see the board with seeded fan requests.
-5. Accept, decline (with refund and **Undo**), view details, or cancel one booked call or all of them.
+5. Accept, decline (with refund and **Undo**), view details, or cancel all upcoming calls.
    Of two requests for the same time, only the first one you accept gets the slot.
    Every action persists.
 
