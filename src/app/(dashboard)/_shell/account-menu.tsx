@@ -2,12 +2,13 @@
 
 import { CaretDown, CaretUp, ClockCountdown, SignOut } from "@phosphor-icons/react";
 import { useTransition } from "react";
+import { signOutToLanding } from "@/client/auth-client";
 import { DEMO_STATES, type DemoState } from "@/domain/demo-state";
 import { Avatar } from "@/ui/avatar";
 import { Menu, MenuGroup, MenuItem, MenuSeparator } from "@/ui/menu";
 import { usePopover } from "@/ui/popover";
 import { useToast } from "@/ui/toast";
-import { moveToDemoState, signOut } from "./account-actions";
+import { moveToDemoState } from "./account-actions";
 
 type AccountMenuProps = { fullName: string; contact: string; avatarUrl: string };
 
@@ -21,6 +22,13 @@ export function AccountMenu({ fullName, contact, avatarUrl }: AccountMenuProps) 
     startTransition(async () => {
       await moveToDemoState({ state });
       toast.show({ tone: "neutral", message: `Kabir’s call moved · ${label}` });
+    });
+
+  // A failed sign-out says so; a successful one leaves this document for a fresh landing page.
+  const signOut = () =>
+    startTransition(async () => {
+      const result = await signOutToLanding();
+      if (!result.ok) toast.show({ tone: "neutral", message: result.error.message });
     });
 
   return (
@@ -60,7 +68,7 @@ export function AccountMenu({ fullName, contact, avatarUrl }: AccountMenuProps) 
         <MenuSeparator />
         <MenuItem
           icon={<SignOut size={16} className="text-ink-muted" aria-hidden />}
-          onSelect={() => startTransition(() => signOut())}
+          onSelect={signOut}
         >
           Sign out
         </MenuItem>

@@ -1,11 +1,8 @@
 "use server";
 
-import { headers } from "next/headers";
 import { refresh } from "next/cache";
-import { redirect } from "next/navigation";
 import * as z from "zod";
 import { DEMO_STATE_IDS } from "@/domain/demo-state";
-import { auth } from "@/server/auth/auth";
 import { moveNextCall } from "@/server/demo-states";
 import { requireCreator } from "@/server/session";
 
@@ -17,9 +14,4 @@ export async function moveToDemoState(input: z.input<typeof demoStateInput>): Pr
   const creatorId = await requireCreator();
   await moveNextCall({ creatorId, state, now: new Date() });
   refresh();
-}
-
-export async function signOut(): Promise<void> {
-  await auth.api.signOut({ headers: await headers() });
-  redirect("/");
 }

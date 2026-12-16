@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useLayoutEffect, useRef, useState } from "react";
 import { AuthCard, AuthScene, type CardTop } from "@/app/_auth-scene/auth-scene";
-import { START_WITH_EMAIL, type AuthStep } from "./auth-step";
+import { START_WITH_EMAIL, type AuthStep, type SignedInHome } from "./auth-step";
 import { CreateStep } from "./create-step";
 import { OtpStep } from "./otp-step";
 import { PasswordStep } from "./password-step";
@@ -33,9 +34,30 @@ function cardTop(step: AuthStep): CardTop {
  * arrow return to 3a with them kept.
  */
 export function SignInFlow({ googleEnabled }: { googleEnabled: boolean }) {
+  const router = useRouter();
   const [step, setStep] = useState<AuthStep>(START_WITH_EMAIL);
   const [emailDraft, setEmailDraft] = useState("");
   const [phoneDraft, setPhoneDraft] = useState("");
+  const signedIn = useRef(false);
+
+  // Cache Components keeps this route in the document, hidden, after it navigates away. Once a creator has signed
+  // in, the card forgets their email, phone, password and code as it hides, so it holds nothing of them and
+  // opens on an empty 3a next time. useLayoutEffect's cleanup runs before the hide, so the reset never shows.
+  useLayoutEffect(
+    () => () => {
+      if (!signedIn.current) return;
+      signedIn.current = false;
+      setStep(START_WITH_EMAIL);
+      setEmailDraft("");
+      setPhoneDraft("");
+    },
+    [],
+  );
+
+  function enter(home: SignedInHome) {
+    signedIn.current = true;
+    router.replace(home);
+  }
 
   function renderStep() {
     switch (step.kind) {
@@ -59,10 +81,11 @@ export function SignInFlow({ googleEnabled }: { googleEnabled: boolean }) {
             email={step.email}
             onBack={() => setStep(START_WITH_EMAIL)}
             onForgot={() => setStep({ kind: "reset-request", email: step.email })}
+            onSignedIn={enter}
           />
         );
       case "create":
-        return <CreateStep email={step.email} onBack={() => setStep(START_WITH_EMAIL)} />;
+        return <CreateStep email={step.email} onBack={() => setStep(START_WITH_EMAIL)} onSignedIn={enter} />;
       case "reset-request":
         return (
           <ResetRequestStep
@@ -87,6 +110,7 @@ export function SignInFlow({ googleEnabled }: { googleEnabled: boolean }) {
             resendAt={step.resendAt}
             onBack={() => setStep({ kind: "start", method: "phone" })}
             onResent={(resendAt) => setStep({ ...step, resendAt })}
+            onSignedIn={enter}
           />
         );
       default: {

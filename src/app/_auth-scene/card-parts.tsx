@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowLeft } from "@phosphor-icons/react";
+import Image from "next/image";
 import type { ReactNode } from "react";
 
 /** The 16 px back arrow at the top left of 3b to 3e, with a 32 px hit area that keeps the 16 px row. */
@@ -31,9 +32,14 @@ export function StepHeading({ id, title, children }: { id: string; title: string
   );
 }
 
-/** The circular brand mark above "Welcome to Creators.app". The Figma fills it with a placeholder pattern. */
+/**
+ * The circular brand mark above "Welcome to Creators.app". The Figma fills it with a placeholder pattern. It is
+ * preloaded from the head so 3a's first paint already has it.
+ */
 export function BrandMark() {
-  return <div aria-hidden className="size-[72px] shrink-0 rounded-full bg-[url(/auth/brand-mark.png)] bg-cover bg-center" />;
+  return (
+    <Image src="/auth/brand-mark.png" alt="" width={72} height={72} preload className="size-[72px] shrink-0 rounded-full object-cover" />
+  );
 }
 
 export function GoogleLogo() {

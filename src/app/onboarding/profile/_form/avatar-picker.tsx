@@ -12,6 +12,13 @@ const PROBLEM_COPY: Record<PhotoProblem, string> = {
   "wrong-type": "This file isn't a PNG or JPG. Please use a PNG or JPG under 5MB.",
 };
 
+/* The Figma draws the missing-photo warning red and the file warnings in ink. */
+const PROBLEM_ICON: Record<PhotoProblem, string> = {
+  missing: "text-danger",
+  "too-large": "text-ink-soft",
+  "wrong-type": "text-ink-soft",
+};
+
 /** The empty-avatar person from 3f, drawn on its 45 px grid with the Figma's 3.75 px stroke. */
 function PersonGlyph() {
   return (
@@ -92,7 +99,7 @@ export function AvatarPicker({ photo, problem, problemId, onFile }: AvatarPicker
             type="button"
             onClick={choose}
             tabIndex={-1}
-            className="font-inter text-13 leading-[15.7px] font-medium text-ink-muted underline-offset-2 hover:underline"
+            className="font-inter text-13 leading-[15.7px] font-medium text-ink-muted underline underline-offset-3 transition-colors hover:text-ink-soft"
           >
             Replace Photo
           </button>
@@ -100,7 +107,7 @@ export function AvatarPicker({ photo, problem, problemId, onFile }: AvatarPicker
       )}
       {problem === null ? null : (
         <p id={problemId} role="alert" className="flex items-start gap-1.5 text-center font-inter text-12 leading-[14.5px] text-photo-error">
-          <Warning size={16} className="shrink-0 text-ink-soft" aria-hidden />
+          <Warning size={16} className={cx("shrink-0", PROBLEM_ICON[problem])} aria-hidden />
           {PROBLEM_COPY[problem]}
         </p>
       )}

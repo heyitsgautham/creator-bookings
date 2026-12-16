@@ -1,18 +1,17 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useId, useState, type FormEvent } from "react";
 import { signInWithEmail } from "@/client/auth-client";
 import type { Email } from "@/domain/contact";
 import { Button } from "@/ui/button";
 import { EmailBar, PasswordField } from "@/ui/text-field";
 import { BackButton, StepHeading } from "@/app/_auth-scene/card-parts";
+import type { SignedInHome } from "./auth-step";
 
-type PasswordStepProps = { email: Email; onBack: () => void; onForgot: () => void };
+type PasswordStepProps = { email: Email; onBack: () => void; onForgot: () => void; onSignedIn: (home: SignedInHome) => void };
 
 /** 3b: a returning creator's password. The right one lands on Bookings, which sends an unfinished profile on. */
-export function PasswordStep({ email, onBack, onForgot }: PasswordStepProps) {
-  const router = useRouter();
+export function PasswordStep({ email, onBack, onForgot, onSignedIn }: PasswordStepProps) {
   const headingId = useId();
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -23,10 +22,7 @@ export function PasswordStep({ email, onBack, onForgot }: PasswordStepProps) {
     if (pending || password === "") return;
     setPending(true);
     const result = await signInWithEmail(email, password);
-    if (result.ok) {
-      router.replace("/bookings");
-      return;
-    }
+    if (result.ok) return onSignedIn("/bookings");
     setPending(false);
     setError(result.error.code === "INVALID_EMAIL_OR_PASSWORD" ? "Incorrect password. Try again or reset it." : result.error.message);
   }

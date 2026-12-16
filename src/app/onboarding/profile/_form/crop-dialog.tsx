@@ -93,15 +93,17 @@ function CropBody({ source, titleId, descriptionId, onCancel, onSaved }: CropBod
 
   return (
     <div className="flex flex-col items-center gap-5">
-      <h2 id={titleId} className="font-inter text-[22px] leading-[26.6px] font-bold text-ink-soft">
+      {/* Figma rounds these text boxes to whole pixels (27, then 16 a line), which puts the preview where it draws it. */}
+      <h2 id={titleId} className="h-[27px] font-inter text-[22px] leading-[26.6px] font-bold text-ink-soft">
         {failed ? "Upload failed" : "Crop your photo"}
       </h2>
-      <p id={descriptionId} className="w-full text-center font-inter text-13 leading-[15.7px] text-ink-muted">
+      <p id={descriptionId} className="w-full text-center font-inter text-13 leading-4 text-ink-muted">
         {failed ? "Check your connection and try again." : "For best results, use a PNG or JPG image at least 300 × 300px."}
       </p>
 
       {failed ? (
-        <div className="grid aspect-square w-full place-content-center justify-items-center gap-3.5 rounded-xl bg-surface-stone">
+        // The Figma puts the circle 140 px down the 376 px square, a little above centre; padding in % of the width keeps it there.
+        <div className="grid aspect-square w-full content-start justify-center justify-items-center gap-3.5 rounded-xl bg-surface-stone pt-[37.234%]">
           <span className="grid size-14 place-items-center rounded-full bg-white text-ink-soft">
             <Warning size={28} aria-hidden />
           </span>

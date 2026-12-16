@@ -1,50 +1,54 @@
 import "server-only";
 import type { Email, IndianPhone } from "@/domain/contact";
+import { canReceiveMail } from "@/domain/reserved-email";
 import { serverEnv } from "./env";
+
+/**
+ * Who asked for a phone code, as the phone plugin sees it: a number with no account yet, the browser that
+ * created the number's account, or any other browser.
+ */
+export type PhoneCodeRequester = "new-number" | "creating-browser" | "other-browser";
 
 export type OutboxMessage =
   | { kind: "password-reset"; to: Email; resetUrl: string }
-  | { kind: "phone-otp"; to: IndianPhone; code: string };
+  | { kind: "phone-otp"; to: IndianPhone; code: string; requester: PhoneCodeRequester };
 
-/** What the requesting browser shows in the demo toast, on top of or instead of a real email or SMS. */
+/** What the requesting browser shows in the demo toast. */
 export type DemoDelivery = { kind: "password-reset"; resetUrl: string } | { kind: "phone-otp"; code: string };
 
-export type DeliveryResult = { kind: "sent" } | { kind: "demo"; delivery: DemoDelivery };
+export type DeliveryResult =
+  | { kind: "emailed" }
+  | { kind: "demo"; delivery: DemoDelivery }
+  /** No channel reaches the recipient and this browser may not see it, so nothing left the server. */
+  | { kind: "withheld" };
 
 /**
  * The one place reset links and sign-in codes leave the server.
- * Reset links are emailed through Resend when RESEND_API_KEY and MAIL_FROM are set. No SMS provider exists,
- * so sign-in codes reach a person only through demo delivery.
- * With DEMO_DELIVERY=on the message also goes back to the browser that asked for it, which lets anyone who
- * knows an email or phone number reach that demo account. With no channel at all this refuses rather than
- * pretending to send.
+ *
+ * A reset link for an address that can receive mail goes only by email, through Resend. One for a reserved
+ * address such as aanya@example.com can never arrive, so with DEMO_DELIVERY=on it goes back to the browser.
+ * No SMS provider exists, so with DEMO_DELIVERY=on a code goes back to the browser for a new number or to the
+ * browser that created the number's account, and is withheld from every other browser.
  */
 export async function deliver(message: OutboxMessage): Promise<DeliveryResult> {
   const env = serverEnv();
-  let emailed = false;
-  if (message.kind === "password-reset" && env.mail.enabled) {
-    // A refused email (Resend rejects reserved domains like example.com) must not cost the demo link.
-    // With demo delivery off the error propagates, because then email is the only channel.
-    try {
-      await sendResetEmail(message, env.mail);
-      emailed = true;
-    } catch (error) {
-      if (!env.demoDelivery) throw error;
-      console.error(JSON.stringify({ event: "reset_email_failed", reason: String(error) }));
-    }
-  }
-
-  if (env.demoDelivery) return { kind: "demo", delivery: demoOf(message) };
-  if (emailed) return { kind: "sent" };
-  throw new Error(`No ${message.kind === "phone-otp" ? "SMS" : "email"} provider is configured. Set DEMO_DELIVERY=on.`);
-}
-
-function demoOf(message: OutboxMessage): DemoDelivery {
   switch (message.kind) {
-    case "password-reset":
-      return { kind: "password-reset", resetUrl: message.resetUrl };
-    case "phone-otp":
-      return { kind: "phone-otp", code: message.code };
+    case "password-reset": {
+      if (!canReceiveMail(message.to)) {
+        return env.demoDelivery
+          ? { kind: "demo", delivery: { kind: "password-reset", resetUrl: message.resetUrl } }
+          : { kind: "withheld" };
+      }
+      if (!env.mail.enabled) throw new Error("No email provider is configured. Set RESEND_API_KEY and MAIL_FROM.");
+      await sendResetEmail(message, env.mail);
+      return { kind: "emailed" };
+    }
+    case "phone-otp": {
+      if (!env.demoDelivery) throw new Error("No SMS provider is configured. Set DEMO_DELIVERY=on.");
+      return message.requester === "other-browser"
+        ? { kind: "withheld" }
+        : { kind: "demo", delivery: { kind: "phone-otp", code: message.code } };
+    }
     default: {
       const exhaustive: never = message;
       return exhaustive;

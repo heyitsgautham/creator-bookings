@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { sendPhoneCode, verifyPhoneCode } from "@/client/auth-client";
 import { formatIndianPhone, type IndianPhone } from "@/domain/contact";
@@ -10,6 +9,7 @@ import { cx } from "@/ui/cx";
 import { FieldError } from "@/ui/field-error";
 import { useToast } from "@/ui/toast";
 import { BackButton, StepHeading } from "@/app/_auth-scene/card-parts";
+import type { SignedInHome } from "./auth-step";
 import { showDemoCode } from "./demo-toasts";
 import { OtpBoxes } from "./otp-boxes";
 
@@ -18,6 +18,7 @@ type OtpStepProps = {
   resendAt: Date;
   onBack: () => void;
   onResent: (resendAt: Date) => void;
+  onSignedIn: (home: SignedInHome) => void;
 };
 
 /** Ticks twice a second so the resend timer reads true. */
@@ -31,8 +32,7 @@ function useNow(): Date {
 }
 
 /** 3e: six boxes, a 30-second resend timer and Verify. A new number goes on to profile completion. */
-export function OtpStep({ phone, resendAt, onBack, onResent }: OtpStepProps) {
-  const router = useRouter();
+export function OtpStep({ phone, resendAt, onBack, onResent, onSignedIn }: OtpStepProps) {
   const toast = useToast();
   const headingId = useId();
   const errorId = useId();
@@ -49,10 +49,7 @@ export function OtpStep({ phone, resendAt, onBack, onResent }: OtpStepProps) {
     if (verifying || code === null) return;
     setVerifying(true);
     const result = await verifyPhoneCode(phone, code);
-    if (result.ok) {
-      router.replace(result.data.isNewUser ? "/onboarding/profile" : "/bookings");
-      return;
-    }
+    if (result.ok) return onSignedIn(result.data.isNewUser ? "/onboarding/profile" : "/bookings");
     setVerifying(false);
     setError(result.error.message);
   }

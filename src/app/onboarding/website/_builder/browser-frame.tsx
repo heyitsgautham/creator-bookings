@@ -44,13 +44,14 @@ export function BrowserFrame({ address, children }: { address: string; children:
         </span>
       </div>
       <div className="flex min-h-0 flex-1">
+        {/* The Figma's page frame is 700 px tall inside 719 px of white, so the site stops 19 px above the edge. */}
         <div
           ref={viewport}
           onScroll={onScroll}
           tabIndex={0}
           role="region"
           aria-label="Website preview"
-          className="min-w-0 flex-1 overflow-x-hidden overflow-y-auto [scrollbar-width:none] focus-visible:outline-offset-[-2px] [&::-webkit-scrollbar]:hidden"
+          className="mb-[19px] min-w-0 flex-1 overflow-x-hidden overflow-y-auto [scrollbar-width:none] focus-visible:outline-offset-[-2px] [&::-webkit-scrollbar]:hidden"
         >
           <div style={{ zoom: scale }}>{children}</div>
         </div>

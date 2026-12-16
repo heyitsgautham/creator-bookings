@@ -1,9 +1,9 @@
 "use client";
 
 import { DeviceMobile, Envelope } from "@phosphor-icons/react";
-import { useState, type FormEvent } from "react";
+import { useLayoutEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { checkEmail, sendPhoneCode } from "@/client/auth-client";
-import { parseEmail, parseIndianPhone, type Email, type IndianPhone } from "@/domain/contact";
+import { caretAfterDigits, formatPhoneDraft, parseEmail, parseIndianPhone, type Email, type IndianPhone } from "@/domain/contact";
 import { Button } from "@/ui/button";
 import { TextField } from "@/ui/text-field";
 import { useToast } from "@/ui/toast";
@@ -31,6 +31,25 @@ export function StartStep(props: StartStepProps) {
   const toast = useToast();
 
   const draft = method === "email" ? props.emailDraft : props.phoneDraft;
+
+  // Reformatting the number moves the caret to the end, so an edit mid-number puts it back after the same digits.
+  const caret = useRef<{ input: HTMLInputElement; digitsBefore: number } | null>(null);
+  useLayoutEffect(() => {
+    const pending = caret.current;
+    if (pending === null) return;
+    caret.current = null;
+    const position = caretAfterDigits(pending.input.value, pending.digitsBefore);
+    pending.input.setSelectionRange(position, position);
+  });
+
+  function changeDraft(event: ChangeEvent<HTMLInputElement>) {
+    setError(null);
+    if (method === "email") return props.onEmailDraftChange(event.target.value);
+    const input = event.target;
+    const at = input.selectionStart ?? input.value.length;
+    if (at < input.value.length) caret.current = { input, digitsBefore: input.value.slice(0, at).replace(/\D/g, "").length };
+    props.onPhoneDraftChange(formatPhoneDraft(input.value));
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -90,10 +109,7 @@ export function StartStep(props: StartStepProps) {
           autoComplete={method === "email" ? "email" : "tel"}
           placeholder={method === "email" ? "you@email.com" : "+91 00000 00000"}
           value={draft}
-          onChange={(event) => {
-            setError(null);
-            (method === "email" ? props.onEmailDraftChange : props.onPhoneDraftChange)(event.target.value);
-          }}
+          onChange={changeDraft}
           error={error}
           autoFocus
         />

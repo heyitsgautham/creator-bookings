@@ -13,6 +13,7 @@ import { seedCreator } from "../seed/seed-creator";
 import { demoDeliveryPlugin, parkDemoDelivery } from "./demo-delivery-plugin";
 import { emailStatusPlugin } from "./email-status-plugin";
 import { passwordPolicyPlugin } from "./password-policy-plugin";
+import { isPhonePlaceholderEmail } from "./phone-identity";
 import { phoneOtpPlugin } from "./phone-otp-plugin";
 
 const env = serverEnv();
@@ -40,7 +41,8 @@ export const auth = betterAuth({
     revokeSessionsOnPasswordReset: true,
     sendResetPassword: async ({ user, url }, request) => {
       const to = parseEmail(user.email);
-      if (to === null) return;
+      // A phone account's placeholder address can't receive mail, so a link for it would only reach the browser.
+      if (to === null || isPhonePlaceholderEmail(to)) return;
       const result = await deliver({ kind: "password-reset", to, resetUrl: url });
       if (result.kind === "demo") parkDemoDelivery(request, result.delivery);
     },

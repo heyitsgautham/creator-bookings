@@ -10,3 +10,6 @@ export type AuthStep =
   | { kind: "otp"; phone: IndianPhone; resendAt: Date }; // 3e
 
 export const START_WITH_EMAIL: AuthStep = { kind: "start", method: "email" };
+
+/** Where a creator lands once signed in: Bookings, or profile completion for a new account. */
+export type SignedInHome = "/bookings" | "/onboarding/profile";

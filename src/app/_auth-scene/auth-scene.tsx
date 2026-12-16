@@ -1,3 +1,4 @@
+import Image from "next/image";
 import type { ReactNode } from "react";
 import { cx } from "@/ui/cx";
 
@@ -31,7 +32,9 @@ export type CardTop = keyof typeof CARD_TOP;
 export function AuthScene({ veil, top, children }: { veil: Veil; top: CardTop; children: ReactNode }) {
   return (
     <div className="relative isolate min-h-dvh">
-      <div aria-hidden className="fixed inset-0 bg-white bg-[url(/auth/landing-backdrop.png)] bg-cover bg-center">
+      <div aria-hidden className="fixed inset-0 bg-white">
+        {/* Preloaded from the head, so the page never paints its card over a bare white backdrop. */}
+        <Image src="/auth/landing-backdrop.png" alt="" fill preload sizes="100vw" className="object-cover object-center" />
         <div className={cx("absolute inset-0 transition-[background-color,backdrop-filter] duration-300 ease-out", VEIL[veil])} />
       </div>
       <main className={cx("relative flex min-h-dvh flex-col items-center px-4 pb-4", CARD_TOP[top])}>{children}</main>

@@ -40,7 +40,10 @@ export function checkEmail(email: string) {
   return post("/email-status", { email }, z.object({ status: z.enum(["exists", "new"]) }));
 }
 
-/** 3a via phone: sends a six-digit code. demoCode is set only while DEMO_DELIVERY=on, for the demo toast. */
+/**
+ * 3a via phone: sends a six-digit code. demoCode is set only while DEMO_DELIVERY=on, and only for a new number or
+ * in the browser that created the number's account. Any other browser gets the same answer with no code.
+ */
 export async function sendPhoneCode(phone: string) {
   // better-auth's client revives ISO date strings into Dates while parsing JSON, so accept either.
   const result = await post(
@@ -74,6 +77,18 @@ export function resetPassword(token: string, newPassword: string) {
   return post("/reset-password", { token, newPassword }, signedIn);
 }
 
+/**
+ * Ends the session, then loads the landing page as a new document. A client-side navigation would keep the
+ * creator's pages hidden in this document, because Cache Components preserves the routes it leaves, so the
+ * next person on this tab could reach them. It resolves only when sign-out fails.
+ */
+export async function signOutToLanding(): Promise<AuthResult<never>> {
+  const result = await post("/sign-out", {}, z.object({}));
+  if (!result.ok) return result;
+  window.location.replace("/");
+  return new Promise<never>(() => undefined);
+}
+
 /** Leaves for Google's consent screen. Only call it when the server has Google configured. */
 export async function signInWithGoogle(): Promise<AuthResult<null>> {
   const { error } = await authClient.signIn.social({
@@ -85,7 +100,10 @@ export async function signInWithGoogle(): Promise<AuthResult<null>> {
   return error ? { ok: false, error: toAuthError(error) } : { ok: true, data: null };
 }
 
-/** 3b recovery: asks for a reset link. demoResetUrl is set only while DEMO_DELIVERY=on and the email has an account. */
+/**
+ * 3b recovery: asks for a reset link. demoResetUrl is set only while DEMO_DELIVERY=on, for an account whose address
+ * can't receive mail. Every other address gets the email and nothing more here.
+ */
 export async function requestPasswordReset(email: string, redirectTo: string) {
   const result = await post(
     "/request-password-reset",
