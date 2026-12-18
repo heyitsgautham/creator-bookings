@@ -24,6 +24,10 @@ While signed in, open one of these links and press **Move the call**, or use **D
 The link itself only asks, so a link on another site can't move anything.
 Each one moves your own seeded booking's start time and nothing else.
 
+To use the menu, click your name card at the bottom of the sidebar.
+
+<img src="docs/demo-states-menu.png" alt="The account menu open above the sidebar's name card, with Demo states: Next call in 2h 15m, Call starts in 8 min, Call started 2 min ago" width="290">
+
 | Link | State | Figma frames |
 |---|---|---|
 | [/demo/c1](https://creator-bookings.vercel.app/demo/c1) | Next call in 2h 15m | C1 |
