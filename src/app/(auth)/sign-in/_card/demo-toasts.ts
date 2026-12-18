@@ -28,3 +28,13 @@ export function showDemoResetLink(toast: Toasts, resetUrl: string): void {
     durationMs: DEMO_TOAST_MS,
   });
 }
+
+/** A real address gets only the email, so say plainly that a real one went out and where to look. */
+export function showResetEmailSent(toast: Toasts, email: string): void {
+  toast.show({
+    tone: "neutral",
+    message: `A real reset email is on its way to ${email}.`,
+    detail: "Check your inbox and spam folder for a message from Creators.app.",
+    durationMs: DEMO_TOAST_MS,
+  });
+}

@@ -7,7 +7,7 @@ import { Button } from "@/ui/button";
 import { EmailBar } from "@/ui/text-field";
 import { useToast } from "@/ui/toast";
 import { BackButton, StepHeading } from "@/app/_auth-scene/card-parts";
-import { showDemoResetLink } from "./demo-toasts";
+import { showDemoResetLink, showResetEmailSent } from "./demo-toasts";
 
 const RESET_PAGE = "/reset-password";
 
@@ -25,6 +25,7 @@ function useResetLink(email: Email) {
       return false;
     }
     if (result.data.demoResetUrl !== null) showDemoResetLink(toast, result.data.demoResetUrl);
+    else showResetEmailSent(toast, email);
     return true;
   }
 

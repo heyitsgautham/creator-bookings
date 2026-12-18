@@ -205,6 +205,7 @@ test("phone sign-in swaps forms, shows the demo code, and a new number goes to p
   await expect(page.getByRole("textbox", { name: "Digit 6 of 6" })).toBeFocused();
   await page.getByRole("button", { name: "Verify" }).click();
   await expect(page).toHaveURL(/\/onboarding\/profile$/);
+  await expect(page.getByText(/Demo only\. Your code is/)).toBeHidden();
 });
 
 test("the phone field groups the number as the creator types and drops everything else", async ({ page }) => {
@@ -497,4 +498,14 @@ test("@phone the landing page and sign-in card fit a 390 px phone", async ({ pag
     expect(overflow, `${path} scrolls sideways`).toBeLessThanOrEqual(0);
   }
   await expect(page.getByRole("button", { name: "Continue with Email" })).toBeVisible();
+});
+
+test("a reset for a real inbox says a real email is on its way and shows no link", async ({ page, request }) => {
+  const creator = await signUpCreator(request, "delivered@resend.dev");
+  await openSignIn(page);
+  await continueWith(page, creator.email);
+  await page.getByRole("button", { name: "Forgot password?" }).click();
+  await page.getByRole("button", { name: "Send Reset Link" }).click();
+  await expect(page.getByRole("status")).toContainText("A real reset email is on its way to delivered@resend.dev.");
+  await expect(page.getByRole("button", { name: "Open link" })).toBeHidden();
 });

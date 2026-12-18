@@ -44,12 +44,18 @@ export function OtpStep({ phone, resendAt, onBack, onResent, onSignedIn }: OtpSt
   const code = otpCode(digits);
   const clock = resendClock(resendAt, now);
 
+  // The demo code toast belongs to this step, so it closes once the creator leaves it, whether signed in or gone back.
+  useEffect(() => toast.dismiss, [toast]);
+
   async function verify(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (verifying || code === null) return;
     setVerifying(true);
     const result = await verifyPhoneCode(phone, code);
-    if (result.ok) return onSignedIn(result.data.isNewUser ? "/onboarding/profile" : "/bookings");
+    if (result.ok) {
+      toast.dismiss();
+      return onSignedIn(result.data.isNewUser ? "/onboarding/profile" : "/bookings");
+    }
     setVerifying(false);
     setError(result.error.message);
   }

@@ -1,6 +1,7 @@
 import "server-only";
 import type { Email, IndianPhone } from "@/domain/contact";
 import { canReceiveMail } from "@/domain/reserved-email";
+import { resetEmail } from "@/domain/reset-email";
 import { serverEnv } from "./env";
 
 /**
@@ -63,13 +64,7 @@ async function sendResetEmail(
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${mail.apiKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      from: mail.from,
-      to: [message.to],
-      subject: "Reset your Creators.app password",
-      text: `Someone asked to reset the password for this Creators.app account.\n\nSet a new password here, within the next hour:\n${message.resetUrl}\n\nIf it wasn't you, ignore this email and your password stays the same.`,
-      html: `<p>Someone asked to reset the password for this Creators.app account.</p><p><a href="${encodeURI(message.resetUrl)}">Set a new password</a> within the next hour.</p><p>If it wasn't you, ignore this email and your password stays the same.</p>`,
-    }),
+    body: JSON.stringify({ from: mail.from, to: [message.to], ...resetEmail(message.resetUrl) }),
     signal: AbortSignal.timeout(10_000),
   });
   if (!response.ok) throw new Error(`Resend refused the reset email with status ${response.status}.`);
